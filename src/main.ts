@@ -1,3 +1,17 @@
+// Register tsconfig paths for runtime resolution
+import * as tsConfigPaths from 'tsconfig-paths';
+import * as path from 'path';
+
+const baseUrl = path.resolve(__dirname, '..');
+tsConfigPaths.register({
+  baseUrl,
+  paths: {
+    '@shared/*': ['src/shared/*'],
+    '@modules/*': ['src/modules/*'],
+    '@jobs/*': ['src/jobs/*'],
+  },
+});
+
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
