@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Convite Moderno</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@200;300;400;600;700&family=Libre+Baskerville:ital@0;1&display=swap" rel="stylesheet">
+  
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      width: 210mm;
+      height: 297mm;
+      background: #f8f8f8;
+      font-family: 'Poppins', sans-serif;
+      color: #2d3436;
+      position: relative;
+    }
+
+    .page {
+      width: 100%;
+      height: 100%;
+      display: flex;
+    }
+
+    /* Layout dividido */
+    .left-section {
+      width: 40%;
+      background: linear-gradient(135deg, #00b894 0%, #00cec9 100%);
+      padding: 60px 40px;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Círculos decorativos */
+    .circle {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .circle-1 {
+      width: 300px;
+      height: 300px;
+      top: -100px;
+      right: -100px;
+    }
+
+    .circle-2 {
+      width: 150px;
+      height: 150px;
+      bottom: 50px;
+      left: -50px;
+    }
+
+    .left-content {
+      position: relative;
+      z-index: 10;
+    }
+
+    .date-large {
+      font-size: 120px;
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 20px;
+    }
+
+    .month-year {
+      font-size: 28px;
+      font-weight: 300;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .time-badge {
+      display: inline-block;
+      margin-top: 30px;
+      padding: 12px 25px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 30px;
+      font-size: 16px;
+      font-weight: 300;
+      letter-spacing: 1px;
+    }
+
+    /* Seção direita */
+    .right-section {
+      width: 60%;
+      padding: 80px 60px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .label-small {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #00b894;
+      margin-bottom: 20px;
+    }
+
+    .couple-names-modern {
+      font-family: 'Libre Baskerville', serif;
+      font-size: 52px;
+      line-height: 1.3;
+      margin-bottom: 15px;
+      color: #2d3436;
+    }
+
+    .and-modern {
+      font-size: 32px;
+      font-weight: 300;
+      margin: 0 10px;
+    }
+
+    .subtitle {
+      font-size: 15px;
+      font-weight: 300;
+      margin-bottom: 50px;
+      color: #636e72;
+    }
+
+    .info-block {
+      margin: 25px 0;
+      padding-left: 25px;
+      border-left: 3px solid #00b894;
+    }
+
+    .info-title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #00b894;
+      margin-bottom: 8px;
+    }
+
+    .info-details {
+      font-size: 14px;
+      line-height: 1.8;
+      color: #636e72;
+    }
+
+    .message-modern {
+      margin: 40px 0;
+      padding: 25px;
+      background: #f0f0f0;
+      border-radius: 8px;
+      font-style: italic;
+      font-size: 13px;
+      line-height: 1.8;
+      color: #636e72;
+    }
+
+    .qr-modern {
+      margin-top: 40px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .qr-modern img {
+      width: 90px;
+      height: 90px;
+      border-radius: 8px;
+      border: 2px solid #00b894;
+    }
+
+    .qr-text {
+      flex: 1;
+    }
+
+    .qr-title {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #00b894;
+      margin-bottom: 5px;
+    }
+
+    .qr-link {
+      font-size: 11px;
+      color: #636e72;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <!-- Seção esquerda (colorida) -->
+    <div class="left-section">
+      <div class="circle circle-1"></div>
+      <div class="circle circle-2"></div>
+      
+      <div class="left-content">
+        <div class="date-large">{{dayNumber}}</div>
+        <div class="month-year">{{monthName}} {{year}}</div>
+        <div class="time-badge">{{ceremonyTime}}</div>
+      </div>
+    </div>
+
+    <!-- Seção direita (conteúdo) -->
+    <div class="right-section">
+      <div class="label-small">Você está convidado para o casamento de</div>
+      
+      <div class="couple-names-modern">
+        {{coupleName1}} <span class="and-modern">&</span><br/>{{coupleName2}}
+      </div>
+
+      <div class="subtitle">Celebrando o começo de uma nova jornada juntos</div>
+
+      <!-- Cerimônia -->
+      <div class="info-block">
+        <div class="info-title">Cerimônia</div>
+        <div class="info-details">
+          {{ceremonyVenue}}<br/>
+          {{ceremonyAddress}}
+        </div>
+      </div>
+
+      <!-- Recepção -->
+      <div class="info-block">
+        <div class="info-title">Recepção</div>
+        <div class="info-details">
+          {{receptionVenue}}<br/>
+          {{receptionAddress}}<br/>
+          às {{receptionTime}}
+        </div>
+      </div>
+
+      {{#if customMessage}}
+      <div class="message-modern">
+        {{customMessage}}
+      </div>
+      {{/if}}
+
+      <!-- QR Code -->
+      <div class="qr-modern">
+        <img src="{{qrcodeDataUrl}}" alt="QR Code" />
+        <div class="qr-text">
+          <div class="qr-title">Confirme sua presença</div>
+          <div class="qr-link">{{rsvpUrl}}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

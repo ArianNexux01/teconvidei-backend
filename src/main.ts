@@ -1,0 +1,51 @@
+import { NestFactory } from '@nestjs/core';
+import { ValidationPipe } from '@nestjs/common';
+import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import { AppModule } from './app.module';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+
+  // CORS
+  app.enableCors({
+    origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+    credentials: true,
+  });
+
+  // Global validation pipe
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
+
+  // Swagger documentation
+  const config = new DocumentBuilder()
+    .setTitle('Casamento.App API')
+    .setDescription('API completa para gestão de casamentos')
+    .setVersion('1.0')
+    .addBearerAuth()
+    .addTag('auth', 'Autenticação e usuários')
+    .addTag('weddings', 'Gestão de casamentos')
+    .addTag('guests', 'Gestão de convidados')
+    .addTag('invitations', 'Convites digitais')
+    .addTag('seating', 'Planejamento de mesas')
+    .addTag('budget', 'Controle de orçamento')
+    .addTag('gifts', 'Lista de presentes')
+    .addTag('gallery', 'Galeria de fotos')
+    .build();
+
+  const document = SwaggerModule.createDocument(app, config);
+  SwaggerModule.setup('api', app, document);
+
+  const port = process.env.PORT || 3001;
+  await app.listen(port);
+  
+  console.log(`🚀 Casamento.App API running on: http://localhost:${port}`);
+  console.log(`📚 Swagger docs available at: http://localhost:${port}/api`);
+}
+
+bootstrap();
+

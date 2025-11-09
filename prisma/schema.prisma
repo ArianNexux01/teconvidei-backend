@@ -1,0 +1,747 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== AUTH MODULE ====================
+
+enum UserRole {
+  ADMIN            // Administrador da plataforma
+  COUPLE_ADMIN
+  COUPLE_PARTNER
+  BRIDESMAID
+  GROOMSMAN
+  GUEST
+  VENDOR
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  password     String
+  role         UserRole @default(COUPLE_ADMIN)
+  isActive     Boolean  @default(true)
+  refreshToken String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  weddings      Wedding[]
+  guestProfile  Guest?
+  bridalParty   BridalPartyMember?
+  vendorProfile VendorProfile?
+
+  @@map("users")
+}
+
+// ==================== ACCOUNTS / WEDDING MODULE ====================
+
+enum WeddingStatus {
+  PLANNING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+model Wedding {
+  id            String        @id @default(cuid())
+  coupleName1   String
+  coupleName2   String
+  weddingDate   DateTime?
+  ceremonyTime  String?
+  receptionTime String?
+  status        WeddingStatus @default(PLANNING)
+
+  // Simple venue fields
+  venueName    String?
+  venueAddress String?
+
+  // Story / Love story
+  story String?
+
+  // Public page settings
+  slug              String? @unique
+  publicPageEnabled Boolean @default(false)
+  templateTheme     String  @default("romantic") // romantic, modern, rustic
+  customMessage     String?
+  
+  // Invitation PDF template
+  invitationTemplate String  @default("romantic") // romantic, elegant, modern, minimalist, floral
+  
+  // Google Maps links
+  ceremonyGoogleMapsLink  String?
+  receptionGoogleMapsLink String?
+
+  // Location details (detailed fields for advanced use)
+  ceremonyVenue   String?
+  ceremonyAddress String?
+  ceremonyCity    String?
+  ceremonyState   String?
+  ceremonyZip     String?
+  ceremonyLat     Float?
+  ceremonyLng     Float?
+
+  receptionVenue   String?
+  receptionAddress String?
+  receptionCity    String?
+  receptionState   String?
+  receptionZip     String?
+  receptionLat     Float?
+  receptionLng     Float?
+
+  dressCode String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ownerId String
+  owner   User   @relation(fields: [ownerId], references: [id])
+
+  guests        Guest[]
+  invitations   Invitation[]
+  tables        Table[]
+  vendors       Vendor[]
+  budgetItems   BudgetItem[]
+  gifts         Gift[]
+  bridalParty   BridalPartyMember[]
+  tasks         Task[]
+  photos        Photo[]
+  vendorReviews VendorReview[]
+
+  @@index([ownerId])
+  @@map("weddings")
+}
+
+// ==================== GUESTS MODULE ====================
+
+enum RSVPStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  MAYBE
+}
+
+enum GuestType {
+  ADULT
+  CHILD
+  INFANT
+}
+
+model Guest {
+  id        String  @id @default(cuid())
+  weddingId String
+  wedding   Wedding @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+
+  firstName String
+  lastName  String
+  email     String?
+  phone     String?
+
+  guestType GuestType @default(ADULT)
+  age       Int?
+
+  rsvpStatus         RSVPStatus @default(PENDING)
+  plusOne            Boolean    @default(false)
+  plusOneName        String?
+  attendingCeremony  Boolean    @default(true)
+  attendingReception Boolean    @default(true)
+
+  // Dietary & preferences
+  dietaryRestrictions String?
+  allergies           String?
+  specialNeeds        String?
+
+  // Grouping
+  familyGroup String?
+  notes       String?
+
+  // Table assignment
+  tableId String?
+  table   Table?  @relation(fields: [tableId], references: [id], onDelete: SetNull)
+
+  userId String? @unique
+  user   User?   @relation(fields: [userId], references: [id])
+
+  invitations Invitation[] @relation("InvitationGuests")
+
+  // QR Code / Invitation Token
+  invitationToken String?  @unique
+  invitationSentAt DateTime?
+  invitationValidatedAt DateTime?
+  validatedBy String? // Nome de quem validou o QR Code
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([weddingId])
+  @@index([email])
+  @@index([invitationToken])
+  @@map("guests")
+}
+
+// ==================== INVITATIONS MODULE ====================
+
+enum InvitationStatus {
+  DRAFT
+  SENT
+  DELIVERED
+  OPENED
+  RESPONDED
+  BOUNCED
+}
+
+enum InvitationType {
+  SAVE_THE_DATE
+  FORMAL_INVITATION
+  REMINDER
+  THANK_YOU
+}
+
+model Invitation {
+  id        String  @id @default(cuid())
+  weddingId String
+  wedding   Wedding @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+
+  type   InvitationType   @default(FORMAL_INVITATION)
+  status InvitationStatus @default(DRAFT)
+
+  token String @unique @default(cuid())
+
+  sentAt      DateTime?
+  deliveredAt DateTime?
+  openedAt    DateTime?
+  respondedAt DateTime?
+
+  sentVia   String? // email, sms, whatsapp
+  messageId String? // external provider message ID
+
+  guests Guest[] @relation("InvitationGuests")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([weddingId])
+  @@index([token])
+  @@map("invitations")
+}
+
+// ==================== SEATING MODULE ====================
+
+model Table {
+  id        String  @id @default(cuid())
+  weddingId String
+  wedding   Wedding @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+
+  name     String // "Mesa 1", "Mesa da Família"
+  capacity Int    @default(8)
+  shape    String @default("round") // round, rectangular, square
+
+  // Visual positioning (for drag & drop)
+  positionX Float?
+  positionY Float?
+
+  notes String?
+
+  guests Guest[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([weddingId])
+  @@map("tables")
+}
+
+// ==================== VENDORS MODULE ====================
+
+enum VendorCategory {
+  VENUE
+  CATERING
+  PHOTOGRAPHY
+  VIDEOGRAPHY
+  MUSIC_DJ
+  MUSIC_BAND
+  FLORIST
+  DECORATION
+  CAKE
+  DRESS
+  SUIT
+  MAKEUP
+  HAIR
+  INVITATIONS
+  FAVORS
+  TRANSPORT
+  ACCOMMODATION
+  OTHER
+}
+
+enum VendorStatus {
+  PENDING // Waiting vendor response
+  ACCEPTED // Vendor accepted
+  REJECTED // Vendor rejected
+  RESEARCHING // Couple is researching
+  CONTACTED // Couple contacted
+  QUOTED // Vendor provided quote
+  BOOKED // Confirmed and booked
+  PAID // Payment completed
+  COMPLETED // Service completed
+  CANCELLED // Contract cancelled
+}
+
+model Vendor {
+  id        String  @id @default(cuid())
+  weddingId String
+  wedding   Wedding @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+
+  category VendorCategory
+  status   VendorStatus   @default(PENDING)
+
+  name          String
+  contactPerson String?
+  email         String?
+  phone         String?
+  website       String?
+
+  address String?
+  city    String?
+
+  // Contract proposal
+  proposedPrice   Float? // Price proposed by couple
+  proposedMessage String? // Message from couple to vendor
+  respondedAt     DateTime? // When vendor responded
+  responseMessage String? // Vendor's response message
+
+  estimatedCost Float?
+  finalCost     Float?
+  depositPaid   Float?
+
+  contractSigned Boolean @default(false)
+  contractUrl    String?
+
+  notes  String?
+  rating Int? // 1-5
+  review String?
+
+  vendorProfileId String?
+  vendorProfile   VendorProfile? @relation(fields: [vendorProfileId], references: [id])
+
+  messages VendorContractMessage[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([weddingId])
+  @@index([vendorProfileId])
+  @@index([status])
+  @@map("vendors")
+}
+
+// Contract Messages (Chat)
+model VendorContractMessage {
+  id         String @id @default(cuid())
+  contractId String
+  contract   Vendor @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  senderId   String // User ID who sent the message
+  senderName String // Name to display
+  senderRole String // COUPLE or VENDOR
+
+  message String
+
+  createdAt DateTime @default(now())
+
+  @@index([contractId])
+  @@index([createdAt])
+  @@map("vendor_contract_messages")
+}
+
+// Vendor Marketplace
+model VendorProfile {
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id])
+
+  category      VendorCategory
+  businessName  String
+  contactPerson String
+  email         String
+  phone         String
+  website       String?
+
+  description String?
+  address     String?
+  city        String?
+  state       String?
+
+  priceRange String? // "R$ 1.000 - R$ 5.000"
+  services   String[] // Array of services offered
+  portfolio  String[] // Array of image URLs
+
+  isActive    Boolean @default(true)
+  rating      Float   @default(0)
+  reviewCount Int     @default(0)
+
+  contracts Vendor[]
+  reviews   VendorReview[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([category])
+  @@index([city])
+  @@index([rating])
+  @@map("vendor_profiles")
+}
+
+model VendorReview {
+  id              String        @id @default(cuid())
+  vendorProfileId String
+  vendorProfile   VendorProfile @relation(fields: [vendorProfileId], references: [id], onDelete: Cascade)
+
+  weddingId String
+  wedding   Wedding @relation(fields: [weddingId], references: [id])
+
+  rating  Int // 1-5
+  comment String?
+
+  createdAt DateTime @default(now())
+
+  @@index([vendorProfileId])
+  @@index([weddingId])
+  @@map("vendor_reviews")
+}
+
+// ==================== BUDGET MODULE ====================
+
+enum BudgetCategory {
+  VENUE
+  CATERING
+  PHOTOGRAPHY
+  VIDEOGRAPHY
+  MUSIC
+  FLOWERS
+  DECORATION
+  ATTIRE
+  BEAUTY
+  INVITATIONS
+  FAVORS
+  TRANSPORT
+  ACCOMMODATION
+  HONEYMOON
+  RINGS
+  GIFTS
+  OTHER
+}
+
+model BudgetItem {
+  id        String  @id @default(cuid())
+  weddingId String
+  wedding   Wedding @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+
+  category    BudgetCategory
+  name        String
+  description String?
+
+  estimatedCost Float @default(0)
+  actualCost    Float @default(0)
+  paid          Float @default(0)
+
+  isPaid      Boolean   @default(false)
+  paymentDate DateTime?
+
+  notes String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([weddingId])
+  @@map("budget_items")
+}
+
+// ==================== GIFTS MODULE ====================
+
+enum GiftStatus {
+  AVAILABLE
+  RESERVED
+  PURCHASED
+}
+
+enum GiftType {
+  PHYSICAL_ITEM
+  CASH_FUND
+  EXPERIENCE
+}
+
+model Gift {
+  id        String  @id @default(cuid())
+  weddingId String
+  wedding   Wedding @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+
+  type   GiftType   @default(PHYSICAL_ITEM)
+  status GiftStatus @default(AVAILABLE)
+
+  name        String
+  description String?
+  imageUrl    String?
+  price       Float?
+
+  storeUrl String?
+
+  // For cash funds
+  isFund     Boolean @default(false)
+  fundGoal   Float?
+  fundRaised Float   @default(0)
+
+  // Purchase tracking
+  purchasedBy String? // guest name/email
+  purchasedAt DateTime?
+
+  // Payment
+  stripeProductId String?
+  stripePriceId   String?
+
+  notes String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  transactions GiftTransaction[]
+
+  @@index([weddingId])
+  @@map("gifts")
+}
+
+model GiftTransaction {
+  id     String @id @default(cuid())
+  giftId String
+  gift   Gift   @relation(fields: [giftId], references: [id], onDelete: Cascade)
+
+  guestName  String
+  guestEmail String?
+
+  amount   Float
+  currency String @default("BRL")
+
+  stripePaymentId String?
+  stripeStatus    String?
+
+  message String?
+
+  createdAt DateTime @default(now())
+
+  @@index([giftId])
+  @@map("gift_transactions")
+}
+
+// ==================== BRIDAL PARTY MODULE ====================
+
+enum BridalRole {
+  BEST_MAN
+  MAID_OF_HONOR
+  GROOMSMAN
+  BRIDESMAID
+  FLOWER_GIRL
+  RING_BEARER
+  USHER
+  READER
+}
+
+model BridalPartyMember {
+  id        String  @id @default(cuid())
+  weddingId String
+  wedding   Wedding @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+
+  role BridalRole
+
+  firstName String
+  lastName  String
+  email     String?
+  phone     String?
+
+  bio      String?
+  photoUrl String?
+
+  hasAcceptedRole Boolean   @default(false)
+  acceptedAt      DateTime?
+
+  // Tasks assigned to this member
+  assignedTasks Task[]
+
+  userId String? @unique
+  user   User?   @relation(fields: [userId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([weddingId])
+  @@map("bridal_party")
+}
+
+// ==================== ITINERARY / TASKS MODULE ====================
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+model Task {
+  id        String  @id @default(cuid())
+  weddingId String
+  wedding   Wedding @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+
+  title       String
+  description String?
+
+  status   TaskStatus   @default(TODO)
+  priority TaskPriority @default(MEDIUM)
+
+  dueDate     DateTime?
+  completedAt DateTime?
+
+  assignedToId String?
+  assignedTo   BridalPartyMember? @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  category String? // "6 months before", "1 month before", etc
+
+  isAutogenerated Boolean @default(false)
+
+  notes String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([weddingId])
+  @@index([dueDate])
+  @@map("tasks")
+}
+
+// ==================== GALLERY MODULE ====================
+
+enum PhotoStatus {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+}
+
+model Photo {
+  id        String  @id @default(cuid())
+  weddingId String
+  wedding   Wedding @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+
+  status PhotoStatus @default(PENDING_APPROVAL)
+
+  url          String
+  thumbnailUrl String?
+
+  uploadedBy      String? // guest name/email
+  uploadedByEmail String?
+
+  caption String?
+
+  // S3 keys
+  s3Key    String
+  s3Bucket String
+
+  fileSize Int?
+  mimeType String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([weddingId])
+  @@index([status])
+  @@map("photos")
+}
+
+// ==================== NOTIFICATIONS MODULE ====================
+
+enum NotificationType {
+  EMAIL
+  SMS
+  PUSH
+  IN_APP
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  DELIVERED
+  FAILED
+  READ
+}
+
+model Notification {
+  id String @id @default(cuid())
+
+  type   NotificationType
+  status NotificationStatus @default(PENDING)
+
+  recipient String // email or phone
+  subject   String?
+  body      String
+
+  metadata Json?
+
+  externalId String? // SendGrid/Twilio message ID
+  error      String?
+
+  sentAt      DateTime?
+  deliveredAt DateTime?
+  readAt      DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([recipient])
+  @@map("notifications")
+}
+
+// ==================== INVITATION TEMPLATES MODULE ====================
+
+model InvitationTemplate {
+  id          String   @id @default(cuid())
+  name        String   @unique // floral-elegante, rustico, classico, moderno, botanico
+  displayName String   // Nome para exibir na UI
+  description String?  // Descrição do template
+  category    String?  // romantic, rustic, modern, classic, botanical
+  
+  // HTML completo do template
+  htmlContent String   @db.Text
+  
+  // Preview do template (emoji ou pequena descrição)
+  preview     String?  @default("📄")
+  
+  // Paleta de cores (JSON array)
+  colors      Json?    // ["#f5f1e8", "#c4b5a0", "#8b7355"]
+  
+  // Tags para busca
+  tags        Json?    // ["Romântico", "Clássico", "Flores"]
+  
+  // Variáveis disponíveis no template (para documentação)
+  variables   Json?    // ["coupleName1", "coupleName2", ...]
+  
+  // Status
+  isActive    Boolean  @default(true)
+  isDefault   Boolean  @default(false) // Template padrão da plataforma
+  
+  // Metadados
+  createdBy   String?  // ID do admin que criou
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@index([isActive])
+  @@index([category])
+  @@map("invitation_templates")
+}

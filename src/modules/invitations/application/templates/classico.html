@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Convite Clássico</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+  
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      width: 210mm;
+      height: 297mm;
+      background: #1a1a1a;
+      font-family: 'Lato', sans-serif;
+      color: #d4af37;
+      position: relative;
+    }
+
+    .page {
+      width: 100%;
+      height: 100%;
+      padding: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Borda dourada ornamental */
+    .gold-border {
+      position: absolute;
+      border: 2px solid #d4af37;
+    }
+
+    .border-outer {
+      top: 30px;
+      left: 30px;
+      right: 30px;
+      bottom: 30px;
+    }
+
+    .border-inner {
+      top: 40px;
+      left: 40px;
+      right: 40px;
+      bottom: 40px;
+      border-width: 1px;
+      opacity: 0.5;
+    }
+
+    /* Ornamentos nos cantos */
+    .corner-ornament {
+      position: absolute;
+      width: 80px;
+      height: 80px;
+      border: 1px solid #d4af37;
+      opacity: 0.3;
+    }
+
+    .ornament-tl {
+      top: 50px;
+      left: 50px;
+      border-right: none;
+      border-bottom: none;
+    }
+
+    .ornament-tr {
+      top: 50px;
+      right: 50px;
+      border-left: none;
+      border-bottom: none;
+    }
+
+    .ornament-bl {
+      bottom: 50px;
+      left: 50px;
+      border-right: none;
+      border-top: none;
+    }
+
+    .ornament-br {
+      bottom: 50px;
+      right: 50px;
+      border-left: none;
+      border-top: none;
+    }
+
+    .invitation-content {
+      max-width: 600px;
+      text-align: center;
+      position: relative;
+      z-index: 10;
+    }
+
+    .monogram {
+      font-family: 'Playfair Display', serif;
+      font-size: 72px;
+      font-weight: 400;
+      color: #d4af37;
+      margin-bottom: 40px;
+      letter-spacing: 10px;
+    }
+
+    .opening-line {
+      font-size: 13px;
+      font-weight: 300;
+      letter-spacing: 5px;
+      text-transform: uppercase;
+      margin-bottom: 30px;
+      color: #b8945f;
+    }
+
+    .divider-line {
+      width: 200px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #d4af37, transparent);
+      margin: 30px auto;
+    }
+
+    .couple-names {
+      font-family: 'Playfair Display', serif;
+      font-size: 58px;
+      font-weight: 400;
+      font-style: italic;
+      line-height: 1.4;
+      margin: 30px 0;
+    }
+
+    .and-symbol {
+      font-size: 36px;
+      font-style: normal;
+      margin: 0 20px;
+    }
+
+    .parents-blessing {
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin: 25px 0;
+      color: #b8945f;
+    }
+
+    .date-section {
+      margin: 45px 0;
+      font-family: 'Playfair Display', serif;
+    }
+
+    .date-main {
+      font-size: 20px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+
+    .date-day {
+      font-size: 70px;
+      font-weight: 400;
+      margin: 15px 0;
+    }
+
+    .date-month-year {
+      font-size: 18px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .venue-block {
+      margin: 40px 0;
+      font-size: 14px;
+      line-height: 2;
+    }
+
+    .venue-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 15px;
+    }
+
+    .venue-text {
+      font-weight: 300;
+      color: #ccc;
+    }
+
+    .qrcode-container {
+      margin-top: 50px;
+      padding: 20px;
+      border: 1px solid #d4af37;
+      display: inline-block;
+    }
+
+    .qrcode-container img {
+      width: 100px;
+      height: 100px;
+      filter: invert(1);
+    }
+
+    .qrcode-text {
+      margin-top: 15px;
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .closing-message {
+      margin-top: 40px;
+      font-style: italic;
+      font-size: 13px;
+      line-height: 1.8;
+      max-width: 500px;
+      margin-left: auto;
+      margin-right: auto;
+      color: #b8945f;
+    }
+  </style>
+</head>
+<body>
+  <div class="gold-border border-outer"></div>
+  <div class="gold-border border-inner"></div>
+  
+  <div class="corner-ornament ornament-tl"></div>
+  <div class="corner-ornament ornament-tr"></div>
+  <div class="corner-ornament ornament-bl"></div>
+  <div class="corner-ornament ornament-br"></div>
+
+  <div class="page">
+    <div class="invitation-content">
+      <!-- Monograma -->
+      <div class="monogram">{{initials}}</div>
+
+      <div class="opening-line">Têm a honra de convidar</div>
+
+      <div class="divider-line"></div>
+
+      <!-- Nomes -->
+      <div class="couple-names">
+        {{coupleName1}}<br/><span class="and-symbol">&</span><br/>{{coupleName2}}
+      </div>
+
+      <div class="divider-line"></div>
+
+      <div class="parents-blessing">Para celebrar sua união</div>
+
+      <!-- Data -->
+      <div class="date-section">
+        <div class="date-main">{{dayOfWeek}}</div>
+        <div class="date-day">{{dayNumber}}</div>
+        <div class="date-month-year">{{monthName}} de {{year}}</div>
+      </div>
+
+      <div class="divider-line"></div>
+
+      <!-- Locais -->
+      <div class="venue-block">
+        <div class="venue-title">Cerimônia</div>
+        <div class="venue-text">
+          {{ceremonyVenue}}<br/>
+          {{ceremonyAddress}}<br/>
+          {{ceremonyTime}}
+        </div>
+      </div>
+
+      <div class="venue-block">
+        <div class="venue-title">Recepção</div>
+        <div class="venue-text">
+          {{receptionVenue}}<br/>
+          {{receptionAddress}}<br/>
+          {{receptionTime}}
+        </div>
+      </div>
+
+      {{#if customMessage}}
+      <div class="closing-message">
+        "{{customMessage}}"
+      </div>
+      {{/if}}
+
+      <!-- QR Code -->
+      <div class="qrcode-container">
+        <img src="{{qrcodeDataUrl}}" alt="QR Code" />
+        <div class="qrcode-text">Confirme sua presença</div>
+      </div>
+
+      <div style="margin-top: 20px; font-size: 11px; letter-spacing: 1px;">{{rsvpUrl}}</div>
+    </div>
+  </div>
+</body>
+</html>
+
