@@ -1,0 +1,59 @@
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: casamento-postgres
+    environment:
+      POSTGRES_USER: casamento
+      POSTGRES_PASSWORD: casamento123
+      POSTGRES_DB: casamento_db
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - casamento-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: casamento-redis
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis_data:/data
+    networks:
+      - casamento-network
+
+  minio:
+    image: minio/minio:latest
+    container_name: casamento-minio
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+    ports:
+      - '9000:9000'
+      - '9001:9001'
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    networks:
+      - casamento-network
+
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: casamento-mailhog
+    ports:
+      - '1025:1025'
+      - '8025:8025'
+    networks:
+      - casamento-network
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
+
+networks:
+  casamento-network:
+    driver: bridge
+
