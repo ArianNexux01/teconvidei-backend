@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
+import { randomBytes } from 'crypto';
 
 const prisma = new PrismaClient();
 
@@ -55,39 +56,49 @@ async function main() {
     },
   });
 
-  // Create sample guests
+  // Create sample guests WITH INVITATION TOKENS
+  const guestsData = [
+    {
+      weddingId: wedding.id,
+      firstName: 'Ana',
+      lastName: 'Costa',
+      email: 'ana@example.com',
+      guestType: 'ADULT',
+      rsvpStatus: 'ACCEPTED',
+      familyGroup: 'Família Silva',
+      invitationToken: randomBytes(32).toString('hex'),
+    },
+    {
+      weddingId: wedding.id,
+      firstName: 'Pedro',
+      lastName: 'Oliveira',
+      email: 'pedro@example.com',
+      guestType: 'ADULT',
+      rsvpStatus: 'PENDING',
+      familyGroup: 'Amigos',
+      plusOne: true,
+      invitationToken: randomBytes(32).toString('hex'),
+    },
+    {
+      weddingId: wedding.id,
+      firstName: 'Sofia',
+      lastName: 'Mendes',
+      email: 'sofia@example.com',
+      guestType: 'ADULT',
+      rsvpStatus: 'ACCEPTED',
+      familyGroup: 'Família Santos',
+      dietaryRestrictions: 'Vegetariana',
+      invitationToken: randomBytes(32).toString('hex'),
+    },
+  ];
+
   await prisma.guest.createMany({
-    data: [
-      {
-        weddingId: wedding.id,
-        firstName: 'Ana',
-        lastName: 'Costa',
-        email: 'ana@example.com',
-        guestType: 'ADULT',
-        rsvpStatus: 'ACCEPTED',
-        familyGroup: 'Família Silva',
-      },
-      {
-        weddingId: wedding.id,
-        firstName: 'Pedro',
-        lastName: 'Oliveira',
-        email: 'pedro@example.com',
-        guestType: 'ADULT',
-        rsvpStatus: 'PENDING',
-        familyGroup: 'Amigos',
-        plusOne: true,
-      },
-      {
-        weddingId: wedding.id,
-        firstName: 'Sofia',
-        lastName: 'Mendes',
-        email: 'sofia@example.com',
-        guestType: 'ADULT',
-        rsvpStatus: 'ACCEPTED',
-        familyGroup: 'Família Santos',
-        dietaryRestrictions: 'Vegetariana',
-      },
-    ],
+    data: guestsData,
+  });
+
+  console.log('\n🎫 Tokens de convite gerados para testes:');
+  guestsData.forEach((guest) => {
+    console.log(`✅ ${guest.firstName} ${guest.lastName}: http://localhost:3000/validate-invite/${guest.invitationToken}`);
   });
 
   // Create sample tables

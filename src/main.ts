@@ -1,41 +1,39 @@
-// Register tsconfig paths for runtime resolution
-import * as tsConfigPaths from 'tsconfig-paths';
-import * as path from 'path';
-
-const baseUrl = path.resolve(__dirname, '..');
-tsConfigPaths.register({
-  baseUrl,
-  paths: {
-    '@shared/*': ['src/shared/*'],
-    '@modules/*': ['src/modules/*'],
-    '@jobs/*': ['src/jobs/*'],
-  },
-});
-
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AppModule } from './app.module';
-import { ExpressAdapter } from '@nestjs/platform-express';
-import express, { Request, Response } from 'express';
+import * as fs from 'fs';
+import * as path from 'path';
 
-// Create Express instance
-const expressApp = express();
-let cachedApp;
+async function bootstrap() {
+  // Verificar se deve usar HTTPS
+  const httpsEnabled = process.env.HTTPS_ENABLED === 'true';
+  const certPath = path.join(__dirname, '../../../certs/cert.pem');
+  const keyPath = path.join(__dirname, '../../../certs/key.pem');
 
-async function createNestApp() {
-  if (cachedApp) {
-    return cachedApp;
+  let httpsOptions;
+  if (httpsEnabled && fs.existsSync(certPath) && fs.existsSync(keyPath)) {
+    httpsOptions = {
+      key: fs.readFileSync(keyPath),
+      cert: fs.readFileSync(certPath),
+    };
+    console.log('🔐 HTTPS habilitado');
+  } else if (httpsEnabled) {
+    console.log('⚠️  HTTPS solicitado mas certificados não encontrados');
+    console.log('   Execute: ./setup-https.sh');
+    console.log('   Iniciando em HTTP...\n');
   }
 
-  const app = await NestFactory.create(
-    AppModule,
-    new ExpressAdapter(expressApp),
-  );
+  const app = await NestFactory.create(AppModule, {
+    httpsOptions,
+  });
 
-  // CORS
+  // CORS - aceitar tanto HTTP quanto HTTPS do frontend
+  const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+  const frontendUrlHttps = frontendUrl.replace('http://', 'https://');
+  
   app.enableCors({
-    origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+    origin: [frontendUrl, frontendUrlHttps, /https?:\/\/.*:3000$/],
     credentials: true,
   });
 
@@ -50,7 +48,7 @@ async function createNestApp() {
 
   // Swagger documentation
   const config = new DocumentBuilder()
-    .setTitle('Casamento.App API')
+    .setTitle('Te Convidei API')
     .setDescription('API completa para gestão de casamentos')
     .setVersion('1.0')
     .addBearerAuth()
@@ -67,55 +65,18 @@ async function createNestApp() {
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api', app, document);
 
-  await app.init();
-
-  // Cache the app instance for subsequent requests
-  cachedApp = app;
+  const port = process.env.PORT || 3001;
+  await app.listen(port, '0.0.0.0');
   
-  return app;
+  const protocol = httpsOptions ? 'https' : 'http';
+  console.log('');
+  console.log(`✅ Backend rodando em ${protocol.toUpperCase()}!`);
+  console.log('');
+  console.log(`   🌐 Local:   ${protocol}://localhost:${port}`);
+  console.log(`   📱 Rede:    ${protocol}://[SEU-IP]:${port}`);
+  console.log(`   📚 Swagger: ${protocol}://localhost:${port}/api`);
+  console.log('');
 }
 
-// Export handler for Vercel serverless functions
-export default async (req: Request, res: Response) => {
-  await createNestApp();
-  expressApp(req, res);
-};
-
-// For local development (optional)
-if (require.main === module) {
-  async function bootstrap() {
-    const app = await NestFactory.create(AppModule);
-
-    app.enableCors({
-      origin: process.env.FRONTEND_URL || 'http://localhost:3000',
-      credentials: true,
-    });
-
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      }),
-    );
-
-    const config = new DocumentBuilder()
-      .setTitle('Casamento.App API')
-      .setDescription('API completa para gestão de casamentos')
-      .setVersion('1.0')
-      .addBearerAuth()
-      .build();
-
-    const document = SwaggerModule.createDocument(app, config);
-    SwaggerModule.setup('api', app, document);
-
-    const port = process.env.PORT || 3001;
-    await app.listen(port);
-    
-    console.log(`🚀 Casamento.App API running on: http://localhost:${port}`);
-    console.log(`📚 Swagger docs available at: http://localhost:${port}/api`);
-  }
-  
-  bootstrap();
-}
+bootstrap();
 

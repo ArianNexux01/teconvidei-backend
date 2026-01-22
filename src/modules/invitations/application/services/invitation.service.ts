@@ -192,6 +192,9 @@ export class InvitationService {
    * Valida o token do QR Code e retorna os dados do convidado
    */
   async validateInvitationToken(token: string) {
+    console.log('🔍 Validando token:', token);
+    console.log('📏 Tamanho do token:', token?.length);
+    
     const guest = await this.prisma.guest.findUnique({
       where: { invitationToken: token },
       include: {
@@ -200,8 +203,21 @@ export class InvitationService {
       },
     });
 
+    console.log('👤 Convidado encontrado?', guest ? `Sim: ${guest.firstName} ${guest.lastName}` : 'Não');
+
     if (!guest) {
-      throw new NotFoundException('Convite não encontrado ou inválido');
+      // Verificar se há algum convidado no banco
+      const totalGuests = await this.prisma.guest.count();
+      const guestsWithToken = await this.prisma.guest.count({
+        where: { invitationToken: { not: null } }
+      });
+      
+      console.log('📊 Total de convidados:', totalGuests);
+      console.log('🎫 Convidados com token:', guestsWithToken);
+      
+      throw new NotFoundException(
+        `Convite não encontrado. Token: ${token?.substring(0, 10)}... | Convidados com token no DB: ${guestsWithToken}`
+      );
     }
 
     return {
