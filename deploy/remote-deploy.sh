@@ -26,11 +26,12 @@ docker login ghcr.io -u "$GHCR_USER" --password-stdin
 
 # Cada repositório só mexe na sua versão; a do outro serviço mantém-se
 touch tags.env
-grep -v "^${TAG_VAR}=" tags.env > tags.env.new || true
-echo "${TAG_VAR}=${IMAGE_TAG}" >> tags.env.new
+{
+  grep -v -e "^${TAG_VAR}=" -e '^GHCR_OWNER=' tags.env || true
+  echo "${TAG_VAR}=${IMAGE_TAG}"
+  echo "GHCR_OWNER=${GHCR_OWNER}"
+} > tags.env.new
 mv tags.env.new tags.env
-echo "GHCR_OWNER=${GHCR_OWNER}" >> tags.env
-sort -u -t= -k1,1 tags.env -o tags.env
 
 COMPOSE="docker compose --env-file tags.env -f docker-compose.prod.yml"
 $COMPOSE pull "$SERVICE"
