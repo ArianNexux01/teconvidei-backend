@@ -17,7 +17,7 @@ Há dois repositórios, cada um com o seu workflow: `teconvidei-backend` (que ta
    - `SSH_PRIVATE_KEY`: conteúdo de `deploy_key`
    - `SSH_KNOWN_HOSTS`: resultado de `ssh-keyscan -t ed25519 IP_DO_VPS`
    Opcional, em Variables do frontend: `NEXT_PUBLIC_API_URL` (por omissão `https://api.convideite.com`).
-6. As imagens ficam privadas no GHCR. O deploy usa o `GITHUB_TOKEN` do próprio workflow para as descarregar, sem guardar credenciais no servidor. Como cada repositório publica a sua imagem e o servidor as descarrega com o token do repositório que está a correr, convém, em cada pacote (Packages > Package settings > Manage Actions access), dar acesso de leitura ao outro repositório.
+6. As imagens ficam privadas no GHCR. O deploy usa o `GITHUB_TOKEN` do próprio workflow para as descarregar, sem guardar credenciais no servidor. Cada deploy só descarrega a imagem do seu próprio repositório, por isso não é preciso partilhar pacotes entre os dois.
 
 ## Notas
 
