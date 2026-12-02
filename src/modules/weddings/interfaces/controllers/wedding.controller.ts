@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Put, Body, Param } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
-import { WeddingService, CreateWeddingDto, UpdateWeddingDto } from '../../application/services/wedding.service';
+import { WeddingService } from '../../application/services/wedding.service';
+import { CreateWeddingDto, UpdateWeddingDto, TogglePublicDto, SlugDto } from '../../application/dtos/wedding.dto';
 import { CurrentUser, CurrentUserData } from '@modules/auth/infrastructure/decorators/current-user.decorator';
 
 @ApiTags('weddings')
@@ -23,20 +24,33 @@ export class WeddingController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Obter casamento por ID' })
-  async getById(@Param('id') id: string) {
-    return this.weddingService.findById(id);
+  async getById(@CurrentUser() user: CurrentUserData, @Param('id') id: string) {
+    return this.weddingService.findById(user, id);
   }
 
   @Put(':id')
   @ApiOperation({ summary: 'Atualizar casamento' })
-  async update(@Param('id') id: string, @Body() dto: UpdateWeddingDto) {
-    return this.weddingService.update(id, dto);
+  async update(
+    @CurrentUser() user: CurrentUserData,
+    @Param('id') id: string,
+    @Body() dto: UpdateWeddingDto,
+  ) {
+    return this.weddingService.update(user, id, dto);
+  }
+
+  @Put(':id/slug')
+  @ApiOperation({ summary: 'Alterar o endereço da página pública' })
+  async updateSlug(@CurrentUser() user: CurrentUserData, @Param('id') id: string, @Body() dto: SlugDto) {
+    return this.weddingService.updateSlug(user, id, dto.slug);
   }
 
   @Put(':id/toggle-public')
   @ApiOperation({ summary: 'Ativar/desativar página pública' })
-  async togglePublic(@Param('id') id: string, @Body('enabled') enabled: boolean) {
-    return this.weddingService.togglePublicPage(id, enabled);
+  async togglePublic(
+    @CurrentUser() user: CurrentUserData,
+    @Param('id') id: string,
+    @Body() dto: TogglePublicDto,
+  ) {
+    return this.weddingService.togglePublicPage(user, id, dto.enabled);
   }
 }
-

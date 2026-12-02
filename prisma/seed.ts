@@ -7,6 +7,13 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('🌱 Seeding database...');
 
+  // O seed cria contas de demonstração: não deve correr em produção sem password própria
+  const isProduction = process.env.NODE_ENV === 'production';
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  if (isProduction && !adminPassword) {
+    throw new Error('Defina SEED_ADMIN_PASSWORD para correr o seed em produção.');
+  }
+
   // Create a demo wedding account
   const hashedPassword = await bcrypt.hash('demo123', 10);
 
@@ -21,7 +28,7 @@ async function main() {
   await prisma.user.create({
     data: {
       email: 'admin@teconvidei.com',
-      password: await bcrypt.hash('admin123', 10),
+      password: await bcrypt.hash(adminPassword || 'admin123', 10),
       role: 'ADMIN',
     },
   });
@@ -93,7 +100,7 @@ async function main() {
   ];
 
   await prisma.guest.createMany({
-    data: guestsData,
+    data: guestsData as any,
   });
 
   console.log('\n🎫 Tokens de convite gerados para testes:');

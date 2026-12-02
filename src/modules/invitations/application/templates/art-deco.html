@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<title>Convite Art Déco</title>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Josefin+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 0; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  :root { --navy: #0e1a3a; --navy2: #14244d; --gold: #c9a24b; --cream: #f4ecd8; }
+  body {
+    width: 210mm; height: 297mm; overflow: hidden; margin: 0; position: relative;
+    background: var(--navy); color: var(--cream);
+    font-family: 'Josefin Sans', 'Century Gothic', Arial, sans-serif;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    overflow-wrap: anywhere;
+  }
+  .bg { position: absolute; left: 0; top: 0; width: 210mm; height: 297mm; }
+  .content {
+    position: absolute; left: 0; top: 0; width: 210mm; height: 297mm; overflow: hidden;
+    padding: 16mm 24mm 15mm 24mm;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+  }
+  .fan { width: 72mm; height: 23mm; display: block; flex: none; }
+  .caps { text-transform: uppercase; letter-spacing: 0.34em; }
+  .kicker { font-size: 3.1mm; font-weight: 400; color: var(--gold); margin-top: 4mm; padding-left: 0.34em; }
+  .names { margin-top: 5mm; width: 100%; }
+  .nm { font-family: 'Marcellus', Georgia, serif; text-transform: uppercase; letter-spacing: 0.14em; font-size: 8.6mm; line-height: 1.18; display: block; padding-left: 0.14em; }
+  .amp { display: flex; align-items: center; justify-content: center; gap: 4mm; margin: 2.5mm 0; color: var(--gold); }
+  .amp i { display: block; width: 24mm; height: 0.3mm; background: var(--gold); }
+  .amp b { display: block; width: 3mm; height: 3mm; background: var(--gold); transform: rotate(45deg); }
+
+  .date { margin-top: 4mm; display: flex; align-items: center; justify-content: center; gap: 7mm; }
+  .date .side { font-size: 3.3mm; font-weight: 600; color: var(--gold); line-height: 1.8; letter-spacing: 0.3em; }
+  .date .side.l { text-align: right; } .date .side.r { text-align: left; }
+  .date .dn { font-family: 'Marcellus', Georgia, serif; font-size: 17mm; line-height: 1; color: var(--cream);
+              border-top: 0.4mm solid var(--gold); border-bottom: 0.4mm solid var(--gold); padding: 1.5mm 6mm; }
+
+  .info { margin-top: 5mm; width: 100%; display: flex; align-items: stretch; justify-content: center; }
+  .blk { flex: 1; padding: 0 6mm; }
+  .div { width: 0.35mm; background: var(--gold); flex: none; }
+  .lab { font-size: 3mm; font-weight: 600; color: var(--gold); display: block; }
+  .tm { font-family: 'Marcellus', Georgia, serif; font-size: 7mm; line-height: 1.1; margin: 1.2mm 0; display: block; letter-spacing: 0.08em; }
+  .vn { font-size: 3.7mm; font-weight: 400; line-height: 1.35; letter-spacing: 0.06em; text-transform: uppercase; }
+  .ad { font-size: 3.2mm; font-weight: 300; line-height: 1.4; margin-top: 1mm; opacity: 0.88; letter-spacing: 0.04em; }
+
+  .extra { margin-top: 4mm; width: 142mm; border-top: 0.3mm solid rgba(201,162,75,0.6); padding-top: 3.5mm; }
+  .dress { font-size: 3.8mm; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 1mm; }
+  .msg { font-family: 'Marcellus', Georgia, serif; font-size: 4.1mm; line-height: 1.45; margin-top: 3mm; opacity: 0.95; }
+  .parents { margin-top: 4mm; width: 142mm; display: flex; gap: 6mm; justify-content: center; font-size: 3.3mm; line-height: 1.5; letter-spacing: 0.05em; }
+  .parents > div { flex: 1; }
+
+  .bottom { margin-top: auto; display: flex; flex-direction: column; align-items: center; padding-top: 4mm; }
+  .guest { font-size: 3.3mm; letter-spacing: 0.22em; text-transform: uppercase; margin-bottom: 3mm; }
+  .guest b { color: var(--gold); font-weight: 600; }
+  .qrw { position: relative; background: var(--cream); padding: 3.6mm; width: 37mm; height: 37mm; outline: 0.35mm solid var(--gold); outline-offset: 1.6mm; }
+  .qrw img { display: block; width: 29.8mm; height: 29.8mm; }
+  .cap { font-size: 2.9mm; letter-spacing: 0.26em; text-transform: uppercase; margin-top: 3.4mm; font-weight: 400; }
+  .rsvp { margin-top: 1.5mm; font-size: 3mm; letter-spacing: 0.3em; text-transform: uppercase; color: var(--gold); text-decoration: none; font-weight: 600; border-bottom: 0.3mm solid var(--gold); padding-bottom: 0.4mm; }
+</style>
+</head>
+<body>
+<svg class="bg" viewBox="0 0 210 297" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14244d"/><stop offset="1" stop-color="#0e1a3a"/></linearGradient>
+  </defs>
+  <rect width="210" height="297" fill="url(#g)"/>
+  <g fill="none" stroke="#c9a24b">
+    <rect x="7" y="7" width="196" height="283" stroke-width="0.8"/>
+    <rect x="9.6" y="9.6" width="190.8" height="277.8" stroke-width="0.25"/>
+  </g>
+  <g fill="none" stroke="#c9a24b" stroke-width="0.5">
+    <path d="M7 24 H14 V17 H21 V7"/>
+    <path d="M203 24 H196 V17 H189 V7"/>
+    <path d="M7 273 H14 V280 H21 V290"/>
+    <path d="M203 273 H196 V280 H189 V290"/>
+  </g>
+  <g fill="#c9a24b">
+    <rect x="12.4" y="12.4" width="2.4" height="2.4" transform="rotate(45 13.6 13.6)"/>
+    <rect x="195.2" y="12.4" width="2.4" height="2.4" transform="rotate(45 196.4 13.6)"/>
+    <rect x="12.4" y="282.2" width="2.4" height="2.4" transform="rotate(45 13.6 283.4)"/>
+    <rect x="195.2" y="282.2" width="2.4" height="2.4" transform="rotate(45 196.4 283.4)"/>
+  </g>
+  <g stroke="#c9a24b" stroke-width="0.25" opacity="0.7">
+    <line x1="14" y1="60" x2="14" y2="237"/><line x1="196" y1="60" x2="196" y2="237"/>
+    <line x1="16" y1="75" x2="16" y2="222"/><line x1="194" y1="75" x2="194" y2="222"/>
+  </g>
+</svg>
+<div class="content">
+  <svg class="fan" viewBox="0 0 200 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<path d="M134.00 62.00L158.00 62.00A58 58 0 0 0 156.02 46.99L132.84 53.20A34 34 0 0 1 134.00 62.00Z" fill="#c9a24b" fill-opacity="0.9"/>
+<path d="M129.44 45.00L150.23 33.00A58 58 0 0 0 141.01 20.99L124.04 37.96A34 34 0 0 1 129.44 45.00Z" fill="#c9a24b" fill-opacity="0.9"/>
+<path d="M117.00 32.56L129.00 11.77A58 58 0 0 0 115.01 5.98L108.80 29.16A34 34 0 0 1 117.00 32.56Z" fill="#c9a24b" fill-opacity="0.9"/>
+<path d="M100.00 28.00L100.00 4.00A58 58 0 0 0 84.99 5.98L91.20 29.16A34 34 0 0 1 100.00 28.00Z" fill="#c9a24b" fill-opacity="0.9"/>
+<path d="M83.00 32.56L71.00 11.77A58 58 0 0 0 58.99 20.99L75.96 37.96A34 34 0 0 1 83.00 32.56Z" fill="#c9a24b" fill-opacity="0.9"/>
+<path d="M70.56 45.00L49.77 33.00A58 58 0 0 0 43.98 46.99L67.16 53.20A34 34 0 0 1 70.56 45.00Z" fill="#c9a24b" fill-opacity="0.9"/>
+<line x1="134.00" y1="62.00" x2="158.00" y2="62.00" stroke="#c9a24b" stroke-width="0.35"/>
+<line x1="132.84" y1="53.20" x2="156.02" y2="46.99" stroke="#c9a24b" stroke-width="0.35"/>
+<line x1="129.44" y1="45.00" x2="150.23" y2="33.00" stroke="#c9a24b" stroke-width="0.35"/>
+<line x1="124.04" y1="37.96" x2="141.01" y2="20.99" stroke="#c9a24b" stroke-width="0.35"/>
+<line x1="117.00" y1="32.56" x2="129.00" y2="11.77" stroke="#c9a24b" stroke-width="0.35"/>
+<line x1="108.80" y1="29.16" x2="115.01" y2="5.98" stroke="#c9a24b" stroke-width="0.35"/>
+<line x1="100.00" y1="28.00" x2="100.00" y2="4.00" stroke="#c9a24b" stroke-width="0.35"/>
+<line x1="91.20" y1="29.16" x2="84.99" y2="5.98" stroke="#c9a24b" stroke-width="0.35"/>
+<line x1="83.00" y1="32.56" x2="71.00" y2="11.77" stroke="#c9a24b" stroke-width="0.35"/>
+<line x1="75.96" y1="37.96" x2="58.99" y2="20.99" stroke="#c9a24b" stroke-width="0.35"/>
+<line x1="70.56" y1="45.00" x2="49.77" y2="33.00" stroke="#c9a24b" stroke-width="0.35"/>
+<line x1="67.16" y1="53.20" x2="43.98" y2="46.99" stroke="#c9a24b" stroke-width="0.35"/>
+<line x1="66.00" y1="62.00" x2="42.00" y2="62.00" stroke="#c9a24b" stroke-width="0.35"/>
+<line x1="116.00" y1="62.00" x2="131.00" y2="62.00" stroke="#c9a24b" stroke-width="0.3"/>
+<line x1="115.86" y1="59.91" x2="130.73" y2="57.95" stroke="#c9a24b" stroke-width="0.3"/>
+<line x1="115.45" y1="57.86" x2="129.94" y2="53.98" stroke="#c9a24b" stroke-width="0.3"/>
+<line x1="114.78" y1="55.88" x2="128.64" y2="50.14" stroke="#c9a24b" stroke-width="0.3"/>
+<line x1="113.86" y1="54.00" x2="126.85" y2="46.50" stroke="#c9a24b" stroke-width="0.3"/>
+<line x1="112.69" y1="52.26" x2="124.59" y2="43.13" stroke="#c9a24b" stroke-width="0.3"/>
+<line x1="111.31" y1="50.69" x2="121.92" y2="40.08" stroke="#c9a24b" stroke-width="0.3"/>
+<line x1="109.74" y1="49.31" x2="118.87" y2="37.41" stroke="#c9a24b" stroke-width="0.3"/>
+<line x1="108.00" y1="48.14" x2="115.50" y2="35.15" stroke="#c9a24b" stroke-width="0.3"/>
+<line x1="106.12" y1="47.22" x2="111.86" y2="33.36" stroke="#c9a24b" stroke-width="0.3"/>
+<line x1="104.14" y1="46.55" x2="108.02" y2="32.06" stroke="#c9a24b" stroke-width="0.3"/>
+<line x1="102.09" y1="46.14" x2="104.05" y2="31.27" stroke="#c9a24b" stroke-width="0.3"/>
+<line x1="100.00" y1="46.00" x2="100.00" y2="31.00" stroke="#c9a24b" stroke-width="0.3"/>
+<line x1="97.91" y1="46.14" x2="95.95" y2="31.27" stroke="#c9a24b" stroke-width="0.3"/>
+<line x1="95.86" y1="46.55" x2="91.98" y2="32.06" stroke="#c9a24b" stroke-width="0.3"/>
+<line x1="93.88" y1="47.22" x2="88.14" y2="33.36" stroke="#c9a24b" stroke-width="0.3"/>
+<line x1="92.00" y1="48.14" x2="84.50" y2="35.15" stroke="#c9a24b" stroke-width="0.3"/>
+<line x1="90.26" y1="49.31" x2="81.13" y2="37.41" stroke="#c9a24b" stroke-width="0.3"/>
+<line x1="88.69" y1="50.69" x2="78.08" y2="40.08" stroke="#c9a24b" stroke-width="0.3"/>
+<line x1="87.31" y1="52.26" x2="75.41" y2="43.13" stroke="#c9a24b" stroke-width="0.3"/>
+<line x1="86.14" y1="54.00" x2="73.15" y2="46.50" stroke="#c9a24b" stroke-width="0.3"/>
+<line x1="85.22" y1="55.88" x2="71.36" y2="50.14" stroke="#c9a24b" stroke-width="0.3"/>
+<line x1="84.55" y1="57.86" x2="70.06" y2="53.98" stroke="#c9a24b" stroke-width="0.3"/>
+<line x1="84.14" y1="59.91" x2="69.27" y2="57.95" stroke="#c9a24b" stroke-width="0.3"/>
+<line x1="84.00" y1="62.00" x2="69.00" y2="62.00" stroke="#c9a24b" stroke-width="0.3"/>
+<path d="M84 62A16 16 0 0 1 116 62" fill="none" stroke="#c9a24b" stroke-width="0.5"/>
+<path d="M69 62A31 31 0 0 1 131 62" fill="none" stroke="#c9a24b" stroke-width="0.3"/>
+<path d="M66 62A34 34 0 0 1 134 62" fill="none" stroke="#c9a24b" stroke-width="0.5"/>
+<path d="M42 62A58 58 0 0 1 158 62" fill="none" stroke="#c9a24b" stroke-width="0.3"/>
+<path d="M38 62A62 62 0 0 1 162 62" fill="none" stroke="#c9a24b" stroke-width="0.5"/>
+<path d="M91 62A9 9 0 0 1 109 62Z" fill="#c9a24b"/>
+  </svg>
+  <div class="kicker caps">Convite de casamento</div>
+
+  <div class="names">
+    <span class="nm">{{coupleName1}}</span>
+    <div class="amp"><i></i><b></b><i></i></div>
+    <span class="nm">{{coupleName2}}</span>
+  </div>
+
+  <div class="date">
+    <div class="side l caps">{{dayOfWeek}}</div>
+    <div class="dn">{{dayNumber}}</div>
+    <div class="side r caps">{{monthName}}<br>{{year}}</div>
+  </div>
+
+  <div class="info">
+    <div class="blk">
+      <span class="lab caps">Cerimónia</span>
+      <span class="tm">{{ceremonyTime}}</span>
+      <div class="vn">{{ceremonyVenue}}</div>
+      {{#if ceremonyAddress}}<div class="ad">{{ceremonyAddress}}</div>{{/if}}
+    </div>
+    <div class="div"></div>
+    <div class="blk">
+      <span class="lab caps">Receção</span>
+      <span class="tm">{{receptionTime}}</span>
+      <div class="vn">{{receptionVenue}}</div>
+      {{#if receptionAddress}}<div class="ad">{{receptionAddress}}</div>{{/if}}
+    </div>
+  </div>
+
+  {{#if dressCode}}
+  <div class="extra">
+    <span class="lab caps">Traje</span>
+    <div class="dress">{{dressCode}}</div>
+  </div>
+  {{/if}}
+  {{#if customMessage}}
+  <div class="msg">{{customMessage}}</div>
+  {{/if}}
+
+  <div class="parents">
+    <div><span class="lab caps">Pais da noiva</span>{{parent1Name1}}<br>{{parent1Name2}}</div>
+    <div><span class="lab caps">Pais do noivo</span>{{parent2Name1}}<br>{{parent2Name2}}</div>
+  </div>
+
+  <div class="bottom">
+    <div class="guest">Para: <b>{{guestName}}</b></div>
+    <div class="qrw"><img src="{{qrcodeDataUrl}}" alt="QR Code do convite"></div>
+    <div class="cap">Apresente este QR Code à entrada</div>
+    <a class="rsvp" href="{{rsvpUrl}}">Confirmar presença</a>
+  </div>
+</div>
+</body>
+</html>

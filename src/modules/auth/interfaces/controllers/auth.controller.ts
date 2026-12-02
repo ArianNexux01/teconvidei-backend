@@ -3,6 +3,7 @@ import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { AuthService } from '../../application/services/auth.service';
 import { RegisterDto } from '../../application/dtos/register.dto';
 import { LoginDto } from '../../application/dtos/login.dto';
+import { RefreshDto } from '../../application/dtos/refresh.dto';
 import { Public } from '../../infrastructure/decorators/public.decorator';
 import { CurrentUser, CurrentUserData } from '../../infrastructure/decorators/current-user.decorator';
 
@@ -32,8 +33,8 @@ export class AuthController {
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Renovar tokens' })
-  async refresh(@Body('refreshToken') refreshToken: string) {
-    return this.authService.refreshTokens(refreshToken);
+  async refresh(@Body() dto: RefreshDto) {
+    return this.authService.refreshTokens(dto.refreshToken);
   }
 
   @Get('me')

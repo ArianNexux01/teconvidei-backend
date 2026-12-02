@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<title>Convite Minimalista</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 0; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    width: 210mm; height: 297mm; overflow: hidden; margin: 0;
+    background: #fff; color: #111;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    overflow-wrap: anywhere;
+  }
+  :root { --ac: #e03a1e; }
+  .page {
+    position: relative; width: 210mm; height: 297mm; overflow: hidden;
+    padding: 16mm 16mm 16mm 16mm;
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    column-gap: 4mm;
+    grid-template-rows: auto auto 1fr auto auto auto;
+  }
+  .sans { font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; text-transform: uppercase; letter-spacing: 0.16em; }
+
+  /* cabeçalho */
+  .top { grid-column: 1 / 13; display: flex; justify-content: space-between; align-items: baseline;
+         border-top: 0.6mm solid #111; padding-top: 3mm; font-size: 3.4mm; font-weight: 500; }
+  .top .guest { text-align: right; max-width: 105mm; }
+  .top .guest b { font-weight: 700; color: var(--ac); }
+
+  /* nomes */
+  .names { grid-column: 1 / 13; margin-top: 10mm; }
+  .names .n {
+    display: block; font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
+    font-weight: 600; text-transform: uppercase; line-height: 0.88;
+    font-size: 16mm; letter-spacing: -0.005em;
+  }
+  .names .n.l { font-size: 11mm; }
+  .names .amp {
+    display: block; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-weight: 400;
+    font-size: 10mm; line-height: 0.9; color: var(--ac); margin: 1mm 0 1mm 15mm;
+  }
+  .names .n2 { padding-left: 15mm; }
+
+  /* data */
+  .datebar { grid-column: 1 / 13; align-self: end; display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 4mm;
+             border-top: 0.25mm solid #111; padding-top: 4mm; margin-top: 6mm; }
+  .datebar .dn { grid-column: 1 / 6; font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; font-weight: 600;
+                 font-size: 30mm; line-height: 0.8; letter-spacing: -0.02em; }
+  .datebar .dm { grid-column: 6 / 10; padding-top: 1mm; }
+  .datebar .dm .mo { font-size: 9mm; font-weight: 600; letter-spacing: 0.2em; line-height: 1; }
+  .datebar .dm .yr { font-size: 9mm; font-weight: 400; letter-spacing: 0.2em; line-height: 1.2; color: var(--ac); }
+  .datebar .dm .dw { font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 6.2mm; text-transform: none; letter-spacing: 0; margin-top: 3mm; }
+
+  /* programa */
+  .program { grid-column: 1 / 13; display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 4mm; row-gap: 5mm;
+             margin-top: 8mm; align-content: start; }
+  .col { grid-column: span 6; border-top: 0.25mm solid #111; padding-top: 2.5mm; }
+  .col.wide { grid-column: 1 / 13; }
+  .lab { font-size: 3.2mm; font-weight: 600; color: var(--ac); display: block; margin-bottom: 1.5mm; }
+  .time { font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; font-weight: 600; font-size: 9mm; line-height: 1; letter-spacing: 0.04em; }
+  .venue { font-size: 5mm; line-height: 1.15; margin-top: 1.5mm; font-weight: 500; }
+  .addr { font-size: 4mm; line-height: 1.2; color: #444; margin-top: 0.8mm; }
+  .msg { font-style: italic; font-size: 4.6mm; line-height: 1.25; }
+  .dress { font-size: 5mm; font-weight: 500; }
+
+  .parents { grid-column: 1 / 13; display: flex; gap: 4mm; margin-top: 5mm; font-size: 4mm; line-height: 1.2; }
+  .parents > div { flex: 1; border-top: 0.25mm solid #111; padding-top: 2mm; }
+  .parents .lab { margin-bottom: 1mm; }
+
+  /* rodapé */
+  .qrcol { grid-column: 10 / 13; display: flex; flex-direction: column; align-items: flex-end; }
+  .qr { background: #fff; padding: 3mm; width: 38mm; height: 38mm; border: 0.3mm solid #111; flex: none; }
+  .qr img { display: block; width: 32mm; height: 32mm; }
+  .qrcap { font-size: 2.9mm; font-weight: 500; letter-spacing: 0.12em; text-align: right; margin-top: 2mm; line-height: 1.3; max-width: 38mm; }
+  .foot { grid-column: 1 / 13; display: flex; justify-content: space-between; align-items: baseline;
+          border-top: 0.6mm solid #111; padding-top: 3mm; margin-top: 6mm; font-size: 3.4mm; font-weight: 500; }
+  .foot a { color: var(--ac); text-decoration: none; font-weight: 700; border-bottom: 0.3mm solid var(--ac); }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top sans">
+    <span>Convite de casamento</span>
+    <span class="guest">Para: <b>{{guestName}}</b></span>
+  </div>
+
+  <div class="names" id="names">
+    <span class="n n1">{{coupleName1}}</span>
+    <span class="amp">e</span>
+    <span class="n n2">{{coupleName2}}</span>
+  </div>
+
+  <div class="program">
+    <div class="col">
+      <span class="lab sans">Cerimónia</span>
+      <div class="time">{{ceremonyTime}}</div>
+      <div class="venue">{{ceremonyVenue}}</div>
+      {{#if ceremonyAddress}}<div class="addr">{{ceremonyAddress}}</div>{{/if}}
+    </div>
+    <div class="col">
+      <span class="lab sans">Receção</span>
+      <div class="time">{{receptionTime}}</div>
+      <div class="venue">{{receptionVenue}}</div>
+      {{#if receptionAddress}}<div class="addr">{{receptionAddress}}</div>{{/if}}
+    </div>
+    {{#if dressCode}}
+    <div class="col">
+      <span class="lab sans">Traje</span>
+      <div class="dress">{{dressCode}}</div>
+    </div>
+    {{/if}}
+    {{#if customMessage}}
+    <div class="col wide">
+      <span class="lab sans">Mensagem</span>
+      <div class="msg">{{customMessage}}</div>
+    </div>
+    {{/if}}
+  </div>
+
+  <div class="parents">
+    <div>
+      <span class="lab sans">Pais da noiva</span>
+      {{parent1Name1}}<br>{{parent1Name2}}
+    </div>
+    <div>
+      <span class="lab sans">Pais do noivo</span>
+      {{parent2Name1}}<br>{{parent2Name2}}
+    </div>
+  </div>
+
+  <div class="datebar">
+    <div class="dn">{{dayNumber}}</div>
+    <div class="dm sans">
+      <div class="mo">{{monthName}}</div>
+      <div class="yr">{{year}}</div>
+      <div class="dw">{{dayOfWeek}}</div>
+    </div>
+    <div class="qrcol">
+      <div class="qr"><img src="{{qrcodeDataUrl}}" alt="QR Code do convite"></div>
+      <div class="qrcap sans">Apresente este QR Code à entrada</div>
+    </div>
+  </div>
+
+  <div class="foot sans">
+    <span>Confirme a sua presença</span>
+    <a href="{{rsvpUrl}}">Confirmar presença</a>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,95 @@
+name: Deploy backend
+
+# Cada push para main testa, constrói a imagem, publica-a no GitHub Container Registry e atualiza
+# o backend no VPS da Hostinger. Este repositório também guarda a infraestrutura partilhada
+# (deploy/: compose, Caddy e script do servidor), que é enviada em cada deploy.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Tipos e testes
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: |
+          npm ci
+          npx prisma generate
+          npx tsc --noEmit
+          npm test -- --ci
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      owner: ${{ steps.meta.outputs.owner }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: meta
+        run: echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ steps.meta.outputs.owner }}/teconvidei-backend:${{ github.sha }}
+            ${{ env.REGISTRY }}/${{ steps.meta.outputs.owner }}/teconvidei-backend:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preparar SSH
+        env:
+          SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          # Impressão digital do servidor guardada em segredo: protege contra ataques de intermediário
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host prod\n  HostName %s\n  User %s\n  Port %s\n  IdentityFile ~/.ssh/id_deploy\n  StrictHostKeyChecking yes\n' \
+            "${{ secrets.SSH_HOST }}" "${{ secrets.SSH_USER }}" "${{ secrets.SSH_PORT || 22 }}" > ~/.ssh/config
+
+      - name: Enviar ficheiros de infraestrutura
+        run: |
+          ssh prod 'mkdir -p /opt/teconvidei'
+          scp deploy/docker-compose.prod.yml deploy/Caddyfile deploy/remote-deploy.sh prod:/opt/teconvidei/
+
+      - name: Atualizar o backend
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # O token segue pelo stdin, nunca na linha de comandos
+          printf '%s' "$GHCR_TOKEN" | ssh prod \
+            "GHCR_USER='${{ github.actor }}' GHCR_OWNER='${{ needs.build.outputs.owner }}' IMAGE_TAG='${{ github.sha }}' bash /opt/teconvidei/remote-deploy.sh backend"

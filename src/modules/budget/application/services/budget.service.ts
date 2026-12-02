@@ -1,55 +1,50 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@shared/infrastructure/database/prisma.service';
-
-import { BudgetCategory } from '@prisma/client';
-
-export interface CreateBudgetItemDto {
-  weddingId: string;
-  category: BudgetCategory;
-  name: string;
-  description?: string;
-  estimatedCost: number;
-}
-
-export interface UpdateBudgetItemDto {
-  name?: string;
-  description?: string;
-  estimatedCost?: number;
-  actualCost?: number;
-  paid?: number;
-  isPaid?: boolean;
-  paymentDate?: Date;
-}
+import { AccessService } from '@shared/infrastructure/access/access.service';
+import { CurrentUserData } from '@modules/auth/infrastructure/decorators/current-user.decorator';
+import { CreateBudgetItemDto, UpdateBudgetItemDto } from '../dtos/budget.dto';
 
 @Injectable()
 export class BudgetService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly access: AccessService,
+  ) {}
 
-  async create(dto: CreateBudgetItemDto) {
+  async create(user: CurrentUserData, dto: CreateBudgetItemDto) {
+    await this.access.assertWeddingAccess(user, dto.weddingId);
+
     return this.prisma.budgetItem.create({
       data: dto,
     });
   }
 
-  async findByWedding(weddingId: string) {
+  async findByWedding(user: CurrentUserData, weddingId: string) {
+    await this.access.assertWeddingAccess(user, weddingId);
+
     return this.prisma.budgetItem.findMany({
       where: { weddingId },
       orderBy: { category: 'asc' },
     });
   }
 
-  async update(id: string, dto: UpdateBudgetItemDto) {
+  async update(user: CurrentUserData, id: string, dto: UpdateBudgetItemDto) {
+    await this.access.assertBudgetItemAccess(user, id);
+
     return this.prisma.budgetItem.update({
       where: { id },
       data: dto,
     });
   }
 
-  async delete(id: string) {
+  async delete(user: CurrentUserData, id: string) {
+    await this.access.assertBudgetItemAccess(user, id);
     return this.prisma.budgetItem.delete({ where: { id } });
   }
 
-  async getSummary(weddingId: string) {
+  async getSummary(user: CurrentUserData, weddingId: string) {
+    await this.access.assertWeddingAccess(user, weddingId);
+
     const items = await this.prisma.budgetItem.findMany({
       where: { weddingId },
     });
@@ -79,4 +74,3 @@ export class BudgetService {
     };
   }
 }
-

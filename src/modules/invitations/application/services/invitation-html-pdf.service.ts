@@ -1,31 +1,20 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, OnModuleDestroy } from '@nestjs/common';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import * as QRCode from 'qrcode';
 import * as puppeteer from 'puppeteer';
 import { randomBytes } from 'crypto';
 import { PrismaService } from '@shared/infrastructure/database/prisma.service';
+import { InvitationPDFData, TEMPLATE_NAME_PATTERN, renderInvitationTemplate } from '../invitation-template-renderer';
 
-export interface InvitationPDFData {
-  guestName: string;
-  coupleName1: string;
-  coupleName2: string;
-  weddingDate: Date;
-  ceremonyTime?: string;
-  ceremonyVenue?: string;
-  ceremonyAddress?: string;
-  ceremonyGoogleMapsLink?: string;
-  receptionTime?: string;
-  receptionVenue?: string;
-  receptionAddress?: string;
-  receptionGoogleMapsLink?: string;
-  customMessage?: string;
-  dressCode?: string;
-  template?: string; // floral-elegante, rustico, classico, moderno, botanico
-}
+export type { InvitationPDFData };
+
+/** Tempo máximo à espera dos recursos externos (tipos de letra) de cada modelo. */
+const FONT_LOAD_TIMEOUT_MS = 8000;
+const FONT_READY_TIMEOUT_MS = 3000;
 
 @Injectable()
-export class InvitationHTMLPDFService {
+export class InvitationHTMLPDFService implements OnModuleDestroy {
   private readonly logger = new Logger(InvitationHTMLPDFService.name);
   private readonly templatesDir = path.join(
     __dirname,
@@ -34,20 +23,16 @@ export class InvitationHTMLPDFService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  // Mapa de templates disponíveis
-  private readonly templates = {
-    'floral-elegante': 'floral-elegante.html',
-    'rustico': 'rustico.html',
-    'classico': 'classico.html',
-    'moderno': 'moderno.html',
-    'botanico': 'botanico.html',
-    // Mantém compatibilidade com nomes antigos
-    'romantic': 'floral-elegante.html',
-    'elegant': 'classico.html',
-    'modern': 'moderno.html',
-    'minimalist': 'rustico.html',
-    'floral': 'botanico.html',
+  /** Nomes antigos que continuam a funcionar. Os restantes modelos são ficheiros <nome>.html. */
+  private readonly legacyNames: Record<string, string> = {
+    romantic: 'floral-elegante',
+    elegant: 'classico',
+    modern: 'moderno',
+    minimalist: 'rustico',
+    floral: 'botanico',
   };
+
+  private static readonly DEFAULT_TEMPLATE = 'floral-elegante';
 
   /**
    * Gerar token único para o convite
@@ -79,31 +64,6 @@ export class InvitationHTMLPDFService {
   }
 
   /**
-   * Formatar data para uso nos templates
-   */
-  private formatDate(date: Date) {
-    const days = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
-    const months = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-    
-    return {
-      dayOfWeek: days[date.getDay()],
-      dayNumber: date.getDate().toString(),
-      monthName: months[date.getMonth()],
-      monthYear: `${months[date.getMonth()]} de ${date.getFullYear()}`,
-      year: date.getFullYear().toString(),
-    };
-  }
-
-  /**
-   * Obter iniciais do casal para monograma
-   */
-  private getInitials(name1: string, name2: string): string {
-    const initial1 = name1.trim()[0] || '';
-    const initial2 = name2.trim()[0] || '';
-    return `${initial1}${initial2}`;
-  }
-
-  /**
    * Renderizar template HTML com dados
    */
   private async renderTemplate(templateName: string, data: InvitationPDFData, qrcodeDataUrl: string, ceremonyGoogleMapsLink?: string, receptionGoogleMapsLink?: string): Promise<string> {
@@ -123,21 +83,19 @@ export class InvitationHTMLPDFService {
         });
 
         if (!defaultTemplate) {
-          // Último fallback: ler do arquivo (compatibilidade)
+          // Último fallback: ler o ficheiro do modelo
           this.logger.warn('Nenhum template no banco, usando arquivo');
-          const templateFile = this.templates[templateName] || this.templates['floral-elegante'];
-          const templatePath = path.join(this.templatesDir, templateFile);
-          const fileHtml = await fs.readFile(templatePath, 'utf-8');
-          return this.processTemplate(fileHtml, data, qrcodeDataUrl, ceremonyGoogleMapsLink, receptionGoogleMapsLink);
+          const fileHtml = await this.readTemplateFile(templateName);
+          return renderInvitationTemplate(fileHtml, data, qrcodeDataUrl, ceremonyGoogleMapsLink, receptionGoogleMapsLink);
         }
 
-        return this.processTemplate(defaultTemplate.htmlContent, data, qrcodeDataUrl, ceremonyGoogleMapsLink, receptionGoogleMapsLink);
+        return renderInvitationTemplate(defaultTemplate.htmlContent, data, qrcodeDataUrl, ceremonyGoogleMapsLink, receptionGoogleMapsLink);
       }
 
       this.logger.log(`✅ Template "${template.displayName}" encontrado no banco`);
 
       // Processar HTML do banco de dados
-      return this.processTemplate(template.htmlContent, data, qrcodeDataUrl, ceremonyGoogleMapsLink, receptionGoogleMapsLink);
+      return renderInvitationTemplate(template.htmlContent, data, qrcodeDataUrl, ceremonyGoogleMapsLink, receptionGoogleMapsLink);
 
     } catch (error) {
       this.logger.error(`❌ Erro ao renderizar template:`, error);
@@ -146,61 +104,63 @@ export class InvitationHTMLPDFService {
   }
 
   /**
-   * Processar template com substituições
+   * Lê <nome>.html da pasta de modelos. O nome vem do utilizador, por isso só aceita nomes simples
+   * (sem "/" nem ".."). Se não existir, usa o modelo por omissão.
    */
-  private processTemplate(html: string, data: InvitationPDFData, qrcodeDataUrl: string, ceremonyGoogleMapsLink?: string, receptionGoogleMapsLink?: string): string {
+  private async readTemplateFile(templateName: string): Promise<string> {
+    const resolved = this.legacyNames[templateName] ?? templateName;
+    const name = TEMPLATE_NAME_PATTERN.test(resolved) ? resolved : InvitationHTMLPDFService.DEFAULT_TEMPLATE;
 
-      // Preparar dados para substituição
-      const dateInfo = this.formatDate(data.weddingDate);
-      const rsvpUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/rsvp`;
+    try {
+      return await fs.readFile(path.join(this.templatesDir, `${name}.html`), 'utf-8');
+    } catch {
+      return fs.readFile(path.join(this.templatesDir, `${InvitationHTMLPDFService.DEFAULT_TEMPLATE}.html`), 'utf-8');
+    }
+  }
 
-      // Extrair nomes dos pais (se fornecidos no customMessage ou usar defaults)
-      const parent1Name1 = 'Júlio Silva';
-      const parent1Name2 = 'Cláudia Santos';
-      const parent2Name1 = 'Álvaro Duarte';
-      const parent2Name2 = 'Carla Dias';
+  /**
+   * Um só Chromium para todos os PDFs. Arrancá-lo a cada convite custava a maior parte do tempo
+   * (cerca de 9 segundos por convidado); com ele reaproveitado, cada PDF demora uma fração disso.
+   */
+  private browserPromise: Promise<puppeteer.Browser> | null = null;
 
-      // Map de substituições
-      const replacements = {
-        '{{guestName}}': data.guestName || '',
-        '{{coupleName1}}': data.coupleName1 || '',
-        '{{coupleName2}}': data.coupleName2 || '',
-        '{{initials}}': this.getInitials(data.coupleName1, data.coupleName2),
-        '{{dayOfWeek}}': dateInfo.dayOfWeek,
-        '{{dayNumber}}': dateInfo.dayNumber,
-        '{{monthName}}': dateInfo.monthName,
-        '{{monthYear}}': dateInfo.monthYear,
-        '{{year}}': dateInfo.year,
-        '{{ceremonyTime}}': data.ceremonyTime || '16:00',
-        '{{ceremonyVenue}}': data.ceremonyVenue || 'A definir',
-        '{{ceremonyAddress}}': data.ceremonyAddress || '',
-        '{{ceremonyGoogleMapsLink}}': ceremonyGoogleMapsLink || '#',
-        '{{receptionTime}}': data.receptionTime || '19:00',
-        '{{receptionVenue}}': data.receptionVenue || 'A definir',
-        '{{receptionAddress}}': data.receptionAddress || '',
-        '{{receptionGoogleMapsLink}}': receptionGoogleMapsLink || '#',
-        '{{customMessage}}': data.customMessage || '',
-        '{{dressCode}}': data.dressCode || '',
-        '{{qrcodeDataUrl}}': qrcodeDataUrl,
-        '{{rsvpUrl}}': rsvpUrl,
-        '{{parent1Name1}}': parent1Name1,
-        '{{parent1Name2}}': parent1Name2,
-        '{{parent2Name1}}': parent2Name1,
-        '{{parent2Name2}}': parent2Name2,
-      };
+  private async getBrowser(): Promise<puppeteer.Browser> {
+    if (this.browserPromise) {
+      const existing = await this.browserPromise.catch(() => null);
+      if (existing && existing.connected) return existing;
+      this.browserPromise = null;
+    }
 
-      // Substituir todas as variáveis
-      for (const [key, value] of Object.entries(replacements)) {
-        html = html.replace(new RegExp(key, 'g'), value);
-      }
+    this.logger.log('A iniciar o Chromium para gerar PDFs');
+    const launching = puppeteer.launch({
+      headless: true,
+      args: [
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-accelerated-2d-canvas',
+        '--disable-gpu',
+      ],
+    });
+    this.browserPromise = launching;
 
-      // Processar condicionais simples ({{#if customMessage}}...{{/if}})
-      html = html.replace(/\{\{#if customMessage\}\}([\s\S]*?)\{\{\/if\}\}/g, (_, content) => {
-        return data.customMessage ? content : '';
+    try {
+      const browser = await launching;
+      // Se o Chromium morrer, o próximo pedido arranca outro
+      browser.on('disconnected', () => {
+        if (this.browserPromise === launching) this.browserPromise = null;
       });
+      return browser;
+    } catch (error) {
+      this.browserPromise = null;
+      throw error;
+    }
+  }
 
-      this.logger.log(`✅ Template processado com sucesso`);
-      return html;
+  async onModuleDestroy() {
+    const browser = await this.browserPromise?.catch(() => null);
+    await browser?.close().catch(() => undefined);
+    this.browserPromise = null;
   }
 
   /**
@@ -212,72 +172,50 @@ export class InvitationHTMLPDFService {
   ): Promise<Buffer> {
     try {
       const templateName = data.template || 'floral-elegante';
-      
-      this.logger.log(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
-      this.logger.log(`📄 Gerando PDF com template HTML: ${templateName}`);
-      this.logger.log(`👤 Convidado: ${data.guestName}`);
-      this.logger.log(`💑 Casal: ${data.coupleName1} & ${data.coupleName2}`);
-      this.logger.log(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
 
       // 1. Gerar QR Code
       const qrcodeDataUrl = await this.generateQRCodeDataUrl(token);
 
       // 2. Renderizar HTML com dados
       const html = await this.renderTemplate(
-        templateName, 
-        data, 
-        qrcodeDataUrl, 
+        templateName,
+        data,
+        qrcodeDataUrl,
         data.ceremonyGoogleMapsLink,
-        data.receptionGoogleMapsLink
+        data.receptionGoogleMapsLink,
       );
 
-      // 3. Gerar PDF com Puppeteer
-      this.logger.log(`🚀 Iniciando Puppeteer...`);
-      
-      const browser = await puppeteer.launch({
-        headless: true,
-        args: [
-          '--no-sandbox',
-          '--disable-setuid-sandbox',
-          '--disable-dev-shm-usage',
-          '--disable-accelerated-2d-canvas',
-          '--disable-gpu',
-        ],
-      });
-
+      // 3. Gerar PDF numa página própria do Chromium partilhado
+      const browser = await this.getBrowser();
       const page = await browser.newPage();
 
-      // Configurar conteúdo HTML
-      await page.setContent(html, {
-        waitUntil: ['networkidle0', 'domcontentloaded'],
-      });
+      try {
+        // Os modelos pedem tipos de letra ao Google Fonts. Se a rede os demorar ou bloquear, não se
+        // espera indefinidamente: passado o limite, o PDF sai com os tipos de letra de reserva.
+        try {
+          await page.setContent(html, { waitUntil: 'load', timeout: FONT_LOAD_TIMEOUT_MS });
+          await page.evaluate(
+            (limit) => Promise.race([document.fonts.ready, new Promise((resolve) => setTimeout(resolve, limit))]),
+            FONT_READY_TIMEOUT_MS,
+          );
+        } catch {
+          this.logger.warn('Os tipos de letra do modelo demoraram demasiado: o PDF usa os de reserva');
+        }
 
-      // Gerar PDF
-      const pdfUint8Array = await page.pdf({
-        format: 'A4',
-        printBackground: true,
-        margin: {
-          top: 0,
-          right: 0,
-          bottom: 0,
-          left: 0,
-        },
-      });
+        const pdfUint8Array = await page.pdf({
+          format: 'A4',
+          printBackground: true,
+          margin: { top: 0, right: 0, bottom: 0, left: 0 },
+        });
 
-      await browser.close();
-
-      // Converter Uint8Array para Buffer
-      const pdfBuffer = Buffer.from(pdfUint8Array);
-
-      this.logger.log(`✅ PDF gerado com sucesso! Tamanho: ${pdfBuffer.length} bytes`);
-      this.logger.log(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
-
-      return pdfBuffer;
-
+        return Buffer.from(pdfUint8Array);
+      } finally {
+        // Fecha sempre a página, mesmo em caso de erro, para não acumular memória
+        await page.close().catch(() => undefined);
+      }
     } catch (error) {
-      this.logger.error(`❌ Erro ao gerar PDF:`, error);
+      this.logger.error(`Erro ao gerar PDF: ${(error as Error).message}`);
       throw error;
     }
   }
 }
-

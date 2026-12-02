@@ -1,6 +1,8 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
-import { SeatingService, CreateTableDto, UpdateTableDto } from '../../application/services/seating.service';
+import { SeatingService } from '../../application/services/seating.service';
+import { CreateTableDto, UpdateTableDto, AssignGuestDto } from '../../application/dtos/seating.dto';
+import { CurrentUser, CurrentUserData } from '@modules/auth/infrastructure/decorators/current-user.decorator';
 
 @ApiTags('seating')
 @ApiBearerAuth()
@@ -10,44 +12,47 @@ export class SeatingController {
 
   @Post('tables')
   @ApiOperation({ summary: 'Criar nova mesa' })
-  async createTable(@Body() dto: CreateTableDto) {
-    return this.seatingService.createTable(dto);
+  async createTable(@CurrentUser() user: CurrentUserData, @Body() dto: CreateTableDto) {
+    return this.seatingService.createTable(user, dto);
   }
 
   @Get('tables')
   @ApiOperation({ summary: 'Listar mesas por casamento' })
-  async findTables(@Query('weddingId') weddingId: string) {
-    return this.seatingService.findTablesByWedding(weddingId);
+  async findTables(@CurrentUser() user: CurrentUserData, @Query('weddingId') weddingId: string) {
+    return this.seatingService.findTablesByWedding(user, weddingId);
   }
 
   @Put('tables/:id')
   @ApiOperation({ summary: 'Atualizar mesa' })
-  async updateTable(@Param('id') id: string, @Body() dto: UpdateTableDto) {
-    return this.seatingService.updateTable(id, dto);
+  async updateTable(
+    @CurrentUser() user: CurrentUserData,
+    @Param('id') id: string,
+    @Body() dto: UpdateTableDto,
+  ) {
+    return this.seatingService.updateTable(user, id, dto);
   }
 
   @Delete('tables/:id')
   @ApiOperation({ summary: 'Remover mesa' })
-  async deleteTable(@Param('id') id: string) {
-    return this.seatingService.deleteTable(id);
+  async deleteTable(@CurrentUser() user: CurrentUserData, @Param('id') id: string) {
+    return this.seatingService.deleteTable(user, id);
   }
 
   @Put('assign')
   @ApiOperation({ summary: 'Atribuir convidado a mesa' })
-  async assignGuest(@Body('guestId') guestId: string, @Body('tableId') tableId: string) {
-    return this.seatingService.assignGuestToTable(guestId, tableId);
+  async assignGuest(@CurrentUser() user: CurrentUserData, @Body() dto: AssignGuestDto) {
+    return this.seatingService.assignGuestToTable(user, dto.guestId, dto.tableId);
   }
 
   @Put('unassign/:guestId')
   @ApiOperation({ summary: 'Remover convidado da mesa' })
-  async unassignGuest(@Param('guestId') guestId: string) {
-    return this.seatingService.unassignGuestFromTable(guestId);
+  async unassignGuest(@CurrentUser() user: CurrentUserData, @Param('guestId') guestId: string) {
+    return this.seatingService.unassignGuestFromTable(user, guestId);
   }
 
   @Get('auto-suggest')
   @ApiOperation({ summary: 'Sugerir arranjo automático de mesas' })
-  async autoSuggest(@Query('weddingId') weddingId: string) {
-    return this.seatingService.autoSuggestSeating(weddingId);
+  async autoSuggest(@CurrentUser() user: CurrentUserData, @Query('weddingId') weddingId: string) {
+    return this.seatingService.autoSuggestSeating(user, weddingId);
   }
 }
-

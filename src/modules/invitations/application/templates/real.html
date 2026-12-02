@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<title>Convite Real</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 0; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 210mm; height: 297mm; overflow: hidden; }
+  body {
+    position: relative;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    background: #43101f;
+    color: #f4e8cc;
+    font-family: 'EB Garamond', Garamond, Georgia, serif;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+  }
+  .decor { position: absolute; left: 0; top: 0; width: 210mm; height: 297mm; }
+  .caps { font-family: 'Cinzel', 'Trajan Pro', Georgia, serif; text-transform: uppercase; }
+
+  .content { position: absolute; left: 26mm; right: 26mm; top: 17mm; bottom: 19mm; display: flex; flex-direction: column; justify-content: space-between; gap: 2.6mm; align-items: center; text-align: center; }
+
+  .crest { width: 42mm; height: 34mm; flex: none; display: block; }
+
+  .invite { font-family: 'Cinzel', Georgia, serif; font-size: 2.6mm; letter-spacing: 0.38em; padding-left: 0.38em; text-transform: uppercase; color: #d1aa57; }
+  .guest { font-style: italic; font-size: 5.6mm; line-height: 1.12; color: #f8eed6; max-width: 130mm; }
+  .guest small { display: block; font-style: normal; font-family: 'Cinzel', Georgia, serif; font-size: 2.2mm; letter-spacing: 0.4em; padding-left: 0.4em; text-transform: uppercase; color: #d1aa57; margin-bottom: 0.8mm; }
+  .toWed { font-family: 'Cinzel', Georgia, serif; font-size: 2.3mm; letter-spacing: 0.34em; padding-left: 0.34em; text-transform: uppercase; color: #d9c9a8; }
+
+  .names { font-family: 'Cinzel', 'Trajan Pro', Georgia, serif; font-weight: 500; text-transform: uppercase; font-size: 9.6mm; line-height: 1.1; letter-spacing: 0.1em; color: #f8eed6; }
+  .names .amp { display: block; font-family: 'EB Garamond', Georgia, serif; font-style: italic; text-transform: none; font-weight: 400; font-size: 8mm; letter-spacing: 0; color: #d1aa57; line-height: 1; margin: 0.6mm 0 0.4mm; }
+
+  .orn { width: 62mm; height: 4mm; flex: none; display: block; }
+
+  .date { display: flex; align-items: baseline; justify-content: center; gap: 5mm; font-family: 'Cinzel', Georgia, serif; text-transform: uppercase; color: #f4e8cc; }
+  .date .t { font-size: 2.9mm; letter-spacing: 0.34em; }
+  .date .n { font-size: 14mm; line-height: 1; color: #d1aa57; font-weight: 500; letter-spacing: 0; }
+
+  .events { display: grid; grid-template-columns: 1fr 0.25mm 1fr; column-gap: 7mm; width: 100%; }
+  .events .vr { background: linear-gradient(#43101f, #d1aa57 20%, #d1aa57 80%, #43101f); }
+  .events .h { font-family: 'Cinzel', Georgia, serif; font-size: 2.4mm; letter-spacing: 0.36em; padding-left: 0.36em; text-transform: uppercase; color: #d1aa57; }
+  .events .tm { font-family: 'Cinzel', Georgia, serif; font-size: 6.4mm; margin: 1.2mm 0 1.2mm; color: #f8eed6; letter-spacing: 0.06em; }
+  .events .v { font-size: 3.7mm; line-height: 1.22; font-weight: 500; color: #f4e8cc; }
+  .events .a { font-size: 3.1mm; line-height: 1.28; font-style: italic; color: #d9c9a8; margin-top: 0.8mm; }
+
+  .dress { font-size: 3.5mm; line-height: 1.3; color: #f4e8cc; max-width: 128mm; }
+  .dress b { font-family: 'Cinzel', Georgia, serif; font-weight: 500; font-size: 2.3mm; letter-spacing: 0.34em; text-transform: uppercase; color: #d1aa57; margin-right: 2.2mm; }
+
+  .msg { font-style: italic; font-size: 4mm; line-height: 1.3; color: #f4e8cc; max-width: 124mm; }
+
+  .parents { width: 100%; text-align: center; }
+  .parents .ph { font-family: 'Cinzel', Georgia, serif; font-size: 2.3mm; letter-spacing: 0.34em; padding-left: 0.34em; text-transform: uppercase; color: #d1aa57; margin-bottom: 1.4mm; }
+  .parents .pg { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10mm; font-size: 3.5mm; line-height: 1.3; color: #f4e8cc; }
+
+  .foot { display: flex; align-items: center; justify-content: center; gap: 9mm; width: 100%; text-align: left; }
+  .qr { flex: none; text-align: center; }
+  .qr .box { background: #f6ecd3; padding: 2.8mm; display: inline-block; border: 0.35mm solid #d1aa57; outline: 0.2mm solid #d1aa57; outline-offset: 1.1mm; }
+  .qr img { display: block; width: 31mm; height: 31mm; }
+  .rs { max-width: 70mm; }
+  .rs .c { font-style: italic; font-size: 3.3mm; line-height: 1.3; color: #d9c9a8; margin-bottom: 3.2mm; }
+  .rs a { display: inline-block; font-family: 'Cinzel', Georgia, serif; font-size: 2.6mm; letter-spacing: 0.26em; text-transform: uppercase; color: #43101f; background: #d1aa57; text-decoration: none; padding: 2.2mm 4.2mm; font-weight: 600; }
+</style>
+</head>
+<body>
+<svg class="decor" viewBox="0 0 210 297" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <radialGradient id="wine" cx="0.5" cy="0.4" r="0.8">
+      <stop offset="0" stop-color="#5c1527"/>
+      <stop offset="1" stop-color="#34091a"/>
+    </radialGradient>
+    <pattern id="lat" width="9" height="9" patternUnits="userSpaceOnUse">
+      <path d="M4.5 1.6 L7.4 4.5 L4.5 7.4 L1.6 4.5Z" fill="none" stroke="#d1aa57" stroke-width="0.12"/>
+    </pattern>
+    <g id="corner" fill="none" stroke="#d1aa57">
+      <path d="M11 26 V11 H26" stroke-width="0.5"/>
+      <path d="M11 20 A9 9 0 0 0 20 11" stroke-width="0.3"/>
+      <path d="M15.5 15.5 m-2 0 l2 -2 l2 2 l-2 2z" fill="#d1aa57" stroke="none"/>
+    </g>
+  </defs>
+  <rect width="210" height="297" fill="url(#wine)"/>
+  <rect x="11" y="11" width="188" height="275" fill="url(#lat)" opacity="0.1"/>
+
+  <rect x="7" y="7" width="196" height="283" fill="none" stroke="#d1aa57" stroke-width="0.7"/>
+  <rect x="9" y="9" width="192" height="279" fill="none" stroke="#d1aa57" stroke-width="0.2"/>
+  <rect x="11" y="11" width="188" height="275" fill="none" stroke="#d1aa57" stroke-width="0.2" opacity="0.7"/>
+  <use href="#corner"/>
+  <use href="#corner" transform="translate(210 0) scale(-1 1)"/>
+  <use href="#corner" transform="translate(0 297) scale(1 -1)"/>
+  <use href="#corner" transform="translate(210 297) scale(-1 -1)"/>
+  <g fill="#d1aa57">
+    <path d="M105 285.6 l2 2.4 l-2 2.4 l-2 -2.4z" transform="translate(0 -3)"/>
+    <path d="M9.3 148.5 l2 -2.4 l2 2.4 l-2 2.4z" transform="translate(-0.8 0)"/>
+    <path d="M200.7 148.5 l-2 -2.4 l-2 2.4 l2 2.4z" transform="translate(0.8 0)"/>
+  </g>
+</svg>
+
+<div class="content">
+  <svg class="crest" viewBox="0 0 60 50" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Brasão">
+    <g fill="#d1aa57" opacity="0.95">
+      <ellipse cx="26.13" cy="46.52" rx="2.5" ry="0.95" transform="rotate(156.0 26.13 46.52)"/><ellipse cx="25.40" cy="49.44" rx="2.5" ry="0.95" transform="rotate(232.0 25.40 49.44)"/><ellipse cx="22.54" cy="45.16" rx="2.5" ry="0.95" transform="rotate(169.8 22.54 45.16)"/><ellipse cx="21.15" cy="47.81" rx="2.5" ry="0.95" transform="rotate(245.8 21.15 47.81)"/><ellipse cx="19.39" cy="42.97" rx="2.5" ry="0.95" transform="rotate(183.6 19.39 42.97)"/><ellipse cx="17.40" cy="45.22" rx="2.5" ry="0.95" transform="rotate(259.6 17.40 45.22)"/><ellipse cx="16.84" cy="40.10" rx="2.5" ry="0.95" transform="rotate(197.3 16.84 40.10)"/><ellipse cx="14.37" cy="41.81" rx="2.5" ry="0.95" transform="rotate(273.3 14.37 41.81)"/><ellipse cx="15.05" cy="36.70" rx="2.5" ry="0.95" transform="rotate(211.1 15.05 36.70)"/><ellipse cx="12.25" cy="37.77" rx="2.5" ry="0.95" transform="rotate(287.1 12.25 37.77)"/><ellipse cx="14.12" cy="32.98" rx="2.5" ry="0.95" transform="rotate(224.9 14.12 32.98)"/><ellipse cx="11.15" cy="33.35" rx="2.5" ry="0.95" transform="rotate(300.9 11.15 33.35)"/><ellipse cx="14.11" cy="29.14" rx="2.5" ry="0.95" transform="rotate(238.7 14.11 29.14)"/><ellipse cx="11.13" cy="28.79" rx="2.5" ry="0.95" transform="rotate(314.7 11.13 28.79)"/><ellipse cx="15.01" cy="25.41" rx="2.5" ry="0.95" transform="rotate(252.4 15.01 25.41)"/><ellipse cx="12.20" cy="24.36" rx="2.5" ry="0.95" transform="rotate(328.4 12.20 24.36)"/><ellipse cx="16.77" cy="22.00" rx="2.5" ry="0.95" transform="rotate(266.2 16.77 22.00)"/><ellipse cx="14.29" cy="20.31" rx="2.5" ry="0.95" transform="rotate(342.2 14.29 20.31)"/><ellipse cx="19.29" cy="19.11" rx="2.5" ry="0.95" transform="rotate(280.0 19.29 19.11)"/><ellipse cx="17.29" cy="16.88" rx="2.5" ry="0.95" transform="rotate(356.0 17.29 16.88)"/>
+    </g>
+    <g fill="#d1aa57" opacity="0.95" transform="translate(60 0) scale(-1 1)">
+      <ellipse cx="26.13" cy="46.52" rx="2.5" ry="0.95" transform="rotate(156.0 26.13 46.52)"/><ellipse cx="25.40" cy="49.44" rx="2.5" ry="0.95" transform="rotate(232.0 25.40 49.44)"/><ellipse cx="22.54" cy="45.16" rx="2.5" ry="0.95" transform="rotate(169.8 22.54 45.16)"/><ellipse cx="21.15" cy="47.81" rx="2.5" ry="0.95" transform="rotate(245.8 21.15 47.81)"/><ellipse cx="19.39" cy="42.97" rx="2.5" ry="0.95" transform="rotate(183.6 19.39 42.97)"/><ellipse cx="17.40" cy="45.22" rx="2.5" ry="0.95" transform="rotate(259.6 17.40 45.22)"/><ellipse cx="16.84" cy="40.10" rx="2.5" ry="0.95" transform="rotate(197.3 16.84 40.10)"/><ellipse cx="14.37" cy="41.81" rx="2.5" ry="0.95" transform="rotate(273.3 14.37 41.81)"/><ellipse cx="15.05" cy="36.70" rx="2.5" ry="0.95" transform="rotate(211.1 15.05 36.70)"/><ellipse cx="12.25" cy="37.77" rx="2.5" ry="0.95" transform="rotate(287.1 12.25 37.77)"/><ellipse cx="14.12" cy="32.98" rx="2.5" ry="0.95" transform="rotate(224.9 14.12 32.98)"/><ellipse cx="11.15" cy="33.35" rx="2.5" ry="0.95" transform="rotate(300.9 11.15 33.35)"/><ellipse cx="14.11" cy="29.14" rx="2.5" ry="0.95" transform="rotate(238.7 14.11 29.14)"/><ellipse cx="11.13" cy="28.79" rx="2.5" ry="0.95" transform="rotate(314.7 11.13 28.79)"/><ellipse cx="15.01" cy="25.41" rx="2.5" ry="0.95" transform="rotate(252.4 15.01 25.41)"/><ellipse cx="12.20" cy="24.36" rx="2.5" ry="0.95" transform="rotate(328.4 12.20 24.36)"/><ellipse cx="16.77" cy="22.00" rx="2.5" ry="0.95" transform="rotate(266.2 16.77 22.00)"/><ellipse cx="14.29" cy="20.31" rx="2.5" ry="0.95" transform="rotate(342.2 14.29 20.31)"/><ellipse cx="19.29" cy="19.11" rx="2.5" ry="0.95" transform="rotate(280.0 19.29 19.11)"/><ellipse cx="17.29" cy="16.88" rx="2.5" ry="0.95" transform="rotate(356.0 17.29 16.88)"/>
+    </g>
+    <!-- coroa -->
+    <path d="M19 13 L17 4.5 L23.5 9.5 L30 2.5 L36.5 9.5 L43 4.5 L41 13Z" fill="#d1aa57"/>
+    <rect x="19" y="13" width="22" height="4" fill="#d1aa57"/>
+    <rect x="19" y="13" width="22" height="0.35" fill="#43101f" opacity="0.5"/>
+    <g fill="#f6ecd3"><circle cx="17" cy="3.8" r="1.2"/><circle cx="30" cy="1.8" r="1.3"/><circle cx="43" cy="3.8" r="1.2"/></g>
+    <g fill="#43101f"><circle cx="24" cy="15" r="0.8"/><circle cx="30" cy="15" r="0.8"/><circle cx="36" cy="15" r="0.8"/></g>
+    <!-- escudo -->
+    <path d="M18.5 20.5 H41.5 V33 C41.5 40.5 36 45 30 47.5 C24 45 18.5 40.5 18.5 33Z" fill="#34091a" stroke="#d1aa57" stroke-width="0.9"/>
+    <path d="M21 23 H39 V33 C39 38.8 34.8 42.4 30 44.5 C25.2 42.4 21 38.8 21 33Z" fill="none" stroke="#d1aa57" stroke-width="0.25"/>
+    <g fill="none" stroke="#d1aa57" stroke-width="1.1">
+      <circle cx="26.6" cy="33" r="5.2"/><circle cx="33.4" cy="33" r="5.2"/>
+    </g>
+    <path d="M30 24.2 l1 1.8 l-1 1.8 l-1 -1.8z" fill="#d1aa57"/>
+  </svg>
+
+  <div class="invite">Têm a honra de convidar</div>
+
+  <div class="guest"><small>Para</small>{{guestName}}</div>
+
+  <div class="toWed">ao casamento de</div>
+
+  <div class="names">
+    {{coupleName1}}
+    <span class="amp">e</span>
+    {{coupleName2}}
+  </div>
+
+  <svg class="orn" viewBox="0 0 62 4" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <g stroke="#d1aa57" stroke-width="0.25"><line x1="0" y1="2" x2="26" y2="2"/><line x1="36" y1="2" x2="62" y2="2"/></g>
+    <path d="M31 0 L33.2 2 L31 4 L28.8 2Z" fill="#d1aa57"/>
+    <circle cx="26.8" cy="2" r="0.6" fill="#d1aa57"/><circle cx="35.2" cy="2" r="0.6" fill="#d1aa57"/>
+  </svg>
+
+  <div class="date">
+    <span class="t">{{dayOfWeek}}</span>
+    <span class="n">{{dayNumber}}</span>
+    <span class="t">{{monthName}}<br>{{year}}</span>
+  </div>
+
+  <div class="events">
+    <div>
+      <div class="h">Cerimónia</div>
+      <div class="tm">{{ceremonyTime}}</div>
+      <div class="v">{{ceremonyVenue}}</div>
+      {{#if ceremonyAddress}}<div class="a">{{ceremonyAddress}}</div>{{/if}}
+    </div>
+    <div class="vr"></div>
+    <div>
+      <div class="h">Receção</div>
+      <div class="tm">{{receptionTime}}</div>
+      <div class="v">{{receptionVenue}}</div>
+      {{#if receptionAddress}}<div class="a">{{receptionAddress}}</div>{{/if}}
+    </div>
+  </div>
+
+  {{#if dressCode}}<div class="dress"><b>Traje</b>{{dressCode}}</div>{{/if}}
+
+  {{#if customMessage}}<div class="msg">{{customMessage}}</div>{{/if}}
+
+  <div class="parents">
+    <div class="ph">Com a bênção dos pais</div>
+    <div class="pg">
+      <div>{{parent1Name1}}<br>{{parent1Name2}}</div>
+      <div>{{parent2Name1}}<br>{{parent2Name2}}</div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="qr">
+      <div class="box"><img src="{{qrcodeDataUrl}}" alt="QR Code do convite"></div>
+    </div>
+    <div class="rs">
+      <div class="c">Apresente este QR Code à entrada</div>
+      <a href="{{rsvpUrl}}">Confirmar presença</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

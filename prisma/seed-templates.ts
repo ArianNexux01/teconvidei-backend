@@ -1,157 +1,107 @@
+/**
+ * Carrega os modelos de convite para a base de dados.
+ *
+ * Fonte única: a pasta src/modules/invitations/application/templates. Cada modelo é um par
+ * <nome>.html + <nome>.meta.json (ver o README dessa pasta).
+ *
+ * Uso: npm run prisma:seed:templates [-- --update]
+ *   por omissão só cria os modelos que ainda não existem (não apaga edições feitas no painel admin);
+ *   com --update, volta a escrever o HTML e os metadados dos que já existem.
+ */
 import { PrismaClient } from '@prisma/client';
-import * as fs from 'fs/promises';
+import * as fs from 'fs';
 import * as path from 'path';
+import { TEMPLATE_NAME_PATTERN, TEMPLATE_VARIABLES } from '../src/modules/invitations/application/invitation-template-renderer';
 
 const prisma = new PrismaClient();
+const update = process.argv.includes('--update');
+
+const TEMPLATES_DIR = path.join(__dirname, '../src/modules/invitations/application/templates');
+const DEFAULT_TEMPLATE = 'floral-elegante';
+
+interface TemplateMeta {
+  displayName: string;
+  description: string;
+  category: string;
+  colors: string[];
+  tags: string[];
+  isDefault?: boolean;
+}
+
+function loadMeta(name: string): TemplateMeta {
+  const meta = JSON.parse(fs.readFileSync(path.join(TEMPLATES_DIR, `${name}.meta.json`), 'utf8')) as TemplateMeta;
+  if (!meta.displayName || !meta.description || !meta.category) {
+    throw new Error('faltam displayName, description ou category');
+  }
+  if (!Array.isArray(meta.colors) || meta.colors.length !== 3) {
+    throw new Error('"colors" tem de ter exatamente 3 cores');
+  }
+  return meta;
+}
 
 async function main() {
-  console.log('🌱 Populando templates de convites...');
+  const names = fs
+    .readdirSync(TEMPLATES_DIR)
+    .filter((file) => file.endsWith('.meta.json'))
+    .map((file) => file.replace(/\.meta\.json$/, ''))
+    .sort();
 
-  const templatesDir = path.join(__dirname, '../src/modules/invitations/application/templates');
+  let created = 0;
+  let updated = 0;
+  let skipped = 0;
+  const failed: string[] = [];
 
-  const templates = [
-    {
-      name: 'floral-elegante',
-      displayName: 'Floral Elegante',
-      description: 'Design sofisticado com flores, borboletas e tipografia elegante',
-      category: 'romantic',
-      preview: '🦋🌸',
-      colors: ['#f5f1e8', '#c4b5a0', '#8b7355'],
-      tags: ['Romântico', 'Clássico', 'Flores'],
-      isDefault: true,
-    },
-    {
-      name: 'rustico',
-      displayName: 'Rústico',
-      description: 'Estilo campo com texturas de madeira e tons terrosos',
-      category: 'rustic',
-      preview: '🌿🪵',
-      colors: ['#f4ebe0', '#8b6f47', '#5a4a3a'],
-      tags: ['Rústico', 'Natural', 'Campo'],
-      isDefault: false,
-    },
-    {
-      name: 'classico',
-      displayName: 'Clássico Sofisticado',
-      description: 'Preto e dourado com ornamentos clássicos e monograma',
-      category: 'classic',
-      preview: '✨💛',
-      colors: ['#1a1a1a', '#d4af37', '#b8945f'],
-      tags: ['Luxo', 'Elegante', 'Formal'],
-      isDefault: false,
-    },
-    {
-      name: 'moderno',
-      displayName: 'Moderno',
-      description: 'Design assimétrico com cores vibrantes e layout contemporâneo',
-      category: 'modern',
-      preview: '🎨🌊',
-      colors: ['#00b894', '#00cec9', '#2d3436'],
-      tags: ['Moderno', 'Colorido', 'Jovem'],
-      isDefault: false,
-    },
-    {
-      name: 'botanico',
-      displayName: 'Botânico',
-      description: 'Verde natureza com folhas e elementos orgânicos',
-      category: 'botanical',
-      preview: '🌱🍃',
-      colors: ['#e8f5e9', '#66bb6a', '#2e7d32'],
-      tags: ['Natural', 'Verde', 'Orgânico'],
-      isDefault: false,
-    },
-  ];
-
-  const variables = [
-    'guestName',
-    'coupleName1',
-    'coupleName2',
-    'initials',
-    'dayOfWeek',
-    'dayNumber',
-    'monthName',
-    'monthYear',
-    'year',
-    'ceremonyTime',
-    'ceremonyVenue',
-    'ceremonyAddress',
-    'ceremonyGoogleMapsLink',
-    'receptionTime',
-    'receptionVenue',
-    'receptionAddress',
-    'receptionGoogleMapsLink',
-    'customMessage',
-    'dressCode',
-    'qrcodeDataUrl',
-    'rsvpUrl',
-    'parent1Name1',
-    'parent1Name2',
-    'parent2Name1',
-    'parent2Name2',
-  ];
-
-  for (const template of templates) {
-    const fileName = `${template.name}.html`;
-    const filePath = path.join(templatesDir, fileName);
-
+  for (const name of names) {
     try {
-      // Ler conteúdo HTML do arquivo
-      const htmlContent = await fs.readFile(filePath, 'utf-8');
+      if (!TEMPLATE_NAME_PATTERN.test(name)) throw new Error('nome inválido (só minúsculas, números e hífens)');
 
-      // Verificar se já existe
-      const existing = await prisma.invitationTemplate.findUnique({
-        where: { name: template.name },
-      });
+      const htmlPath = path.join(TEMPLATES_DIR, `${name}.html`);
+      if (!fs.existsSync(htmlPath)) throw new Error(`falta ${name}.html`);
 
-      if (existing) {
-        console.log(`  ⏭️  Template "${template.displayName}" já existe, atualizando...`);
-        await prisma.invitationTemplate.update({
-          where: { name: template.name },
-          data: {
-            displayName: template.displayName,
-            description: template.description,
-            category: template.category,
-            htmlContent,
-            preview: template.preview,
-            colors: template.colors,
-            tags: template.tags,
-            variables,
-            isActive: true,
-            isDefault: template.isDefault,
-          },
-        });
+      const htmlContent = fs.readFileSync(htmlPath, 'utf8');
+      if (!htmlContent.includes('{{qrcodeDataUrl}}')) throw new Error('o modelo não inclui o QR Code ({{qrcodeDataUrl}})');
+
+      const meta = loadMeta(name);
+      const data = {
+        displayName: meta.displayName,
+        description: meta.description,
+        category: meta.category,
+        htmlContent,
+        preview: `/templates/${name}.png`,
+        colors: meta.colors,
+        tags: meta.tags ?? [],
+        variables: [...TEMPLATE_VARIABLES],
+        isActive: true,
+        isDefault: name === DEFAULT_TEMPLATE,
+      };
+
+      const existing = await prisma.invitationTemplate.findUnique({ where: { name } });
+
+      if (!existing) {
+        await prisma.invitationTemplate.create({ data: { name, ...data } });
+        created++;
+        console.log(`+ ${name}`);
+      } else if (update) {
+        await prisma.invitationTemplate.update({ where: { name }, data });
+        updated++;
+        console.log(`~ ${name} atualizado`);
       } else {
-        console.log(`  ✅ Criando template "${template.displayName}"...`);
-        await prisma.invitationTemplate.create({
-          data: {
-            name: template.name,
-            displayName: template.displayName,
-            description: template.description,
-            category: template.category,
-            htmlContent,
-            preview: template.preview,
-            colors: template.colors,
-            tags: template.tags,
-            variables,
-            isActive: true,
-            isDefault: template.isDefault,
-          },
-        });
+        skipped++;
       }
     } catch (error) {
-      console.error(`  ❌ Erro ao processar template "${template.name}":`, error.message);
+      failed.push(name);
+      console.error(`! ${name}: ${(error as Error).message}`);
     }
   }
 
-  console.log('\n✅ Templates populados com sucesso!');
+  console.log(`\n${names.length} modelos: ${created} criados, ${updated} atualizados, ${skipped} já existiam${failed.length ? `, ${failed.length} com erro` : ''}`);
+  if (skipped > 0 && !update) console.log('Use "-- --update" para voltar a escrever os que já existem.');
+  if (failed.length > 0) process.exit(1);
 }
 
 main()
-  .catch((e) => {
-    console.error('❌ Erro ao popular templates:', e);
+  .catch((error) => {
+    console.error(error);
     process.exit(1);
   })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
-
+  .finally(() => prisma.$disconnect());

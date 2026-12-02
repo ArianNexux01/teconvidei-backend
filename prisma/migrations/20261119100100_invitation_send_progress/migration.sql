@@ -1,0 +1,6 @@
+-- AlterTable
+ALTER TABLE "invitations" ADD COLUMN     "sendError" TEXT,
+ADD COLUMN     "sendFailed" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "sendSent" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "sendSkipped" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "sendTotal" INTEGER NOT NULL DEFAULT 0;

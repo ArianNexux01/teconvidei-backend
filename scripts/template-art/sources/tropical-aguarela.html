@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<title>Convite de casamento</title>
+<!--
+  ESQUELETO DE COMPOSIÇÃO. Não é um modelo (o nome começa por "_"): é a base que os modelos copiam e restilizam.
+  Hierarquia que o torna bonito: nomes enormes em caligrafia, linha da data com filetes verticais, texto
+  de leitura confortável (nunca abaixo de 12 px) e o QR Code como um bilhete bem integrado.
+  Para mudar de estilo, troque as variáveis em :root, os tipos de letra e a imagem em --art.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 0; }
+  :root {
+    --paper: #f7efe0;      /* fundo */
+    --ink: #1f3d2e;        /* texto principal */
+    --muted: #55665a;      /* texto secundário */
+    --accent: #d9573f;     /* destaque (filetes, rótulos, &) */
+    --ticket: #ffffff;     /* fundo do bilhete do QR Code */
+    --scrim-color: rgba(247,239,224,.9);
+    --art: url("__ART__");
+    --script: 'Pinyon Script', 'Snell Roundhand', cursive;
+    --serif: 'Cormorant Garamond', Georgia, serif;
+    --sans: 'Montserrat', 'Helvetica Neue', Arial, sans-serif;
+    --name-size: 142px;    /* ajustado por .n-medium e .n-long */
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    width: 210mm; height: 297mm; overflow: hidden; position: relative;
+    background: var(--paper); color: var(--ink); font-family: var(--serif);
+  }
+  body.n-medium { --name-size: 100px; }
+  body.n-long   { --name-size: 72px; }
+
+  .art { position: absolute; inset: 0; background: var(--art) center / cover no-repeat; }
+  /* Máscara suave de papel por trás do texto: a arte fica nas margens e o texto lê-se sempre bem.
+     Defina --scrim-color com a cor do papel e alfa (por exemplo rgba(251,247,240,.92)). */
+  .art::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 58% 52% at 50% 47%, var(--scrim-color) 38%, rgba(0,0,0,0) 100%); }
+  .page {
+    position: relative; height: 100%; padding: 58px 80px 54px;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    justify-content: space-between;
+  }
+
+  .eyebrow { font: 500 12px/1 var(--sans); letter-spacing: .42em; text-transform: uppercase; color: var(--accent); }
+
+  .names { line-height: .92; }
+  .name { display: block; font-family: var(--script); font-size: var(--name-size); font-weight: 400; color: var(--ink); overflow-wrap: anywhere; }
+  .amp { display: block; font-family: var(--serif); font-style: italic; font-size: calc(var(--name-size) * .42); color: var(--accent); line-height: 1; margin: calc(var(--name-size) * .1) 0 calc(var(--name-size) * .04); }
+
+  .date { width: 100%; }
+  .date-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 22px; }
+  .date-side { font: 500 14px/1.3 var(--sans); letter-spacing: .28em; text-transform: uppercase; color: var(--ink); }
+  .date-side.left { text-align: right; }
+  .date-side.right { text-align: left; }
+  .date-day {
+    font: 500 92px/.9 var(--serif); color: var(--ink); padding: 4px 26px;
+    border-left: 1.5px solid var(--accent); border-right: 1.5px solid var(--accent);
+  }
+  .date-month { margin-top: 12px; font: 500 15px/1 var(--sans); letter-spacing: .38em; text-transform: uppercase; color: var(--muted); }
+
+  .events { width: 100%; display: grid; grid-template-columns: 1fr 1px 1fr; gap: 30px; align-items: start; }
+  .events .rule { align-self: stretch; background: var(--accent); opacity: .55; }
+  .event h3 { font: 600 12px/1 var(--sans); letter-spacing: .34em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+  .event .time { font: 500 28px/1 var(--serif); color: var(--ink); margin-bottom: 8px; }
+  .event .venue { font: 600 18px/1.25 var(--serif); color: var(--ink); overflow-wrap: anywhere; }
+  .event .address { margin-top: 5px; font: 400 13px/1.45 var(--sans); color: var(--muted); overflow-wrap: anywhere; }
+
+  .notes { max-width: 560px; }
+  .dress { font: 500 12px/1.4 var(--sans); letter-spacing: .26em; text-transform: uppercase; color: var(--ink); }
+  .dress b { color: var(--accent); font-weight: 600; margin-right: 8px; }
+  .message { margin-top: 12px; font: italic 400 19px/1.4 var(--serif); color: var(--ink); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+
+  .ticket {
+    width: 100%; max-width: 560px; display: grid; grid-template-columns: 34mm 1fr; gap: 26px; align-items: center;
+    background: var(--ticket); border: 1px solid var(--accent); padding: 14px 20px 14px 14px;
+  }
+  .ticket img { width: 34mm; height: 34mm; display: block; }
+  .ticket .for { font: 500 11px/1 var(--sans); letter-spacing: .3em; text-transform: uppercase; color: var(--accent); }
+  .ticket .guest { margin-top: 8px; font: 600 24px/1.1 var(--serif); color: var(--ink); text-align: left; overflow-wrap: anywhere; }
+  .ticket .hint { margin-top: 8px; font: 400 12.5px/1.4 var(--sans); color: var(--muted); text-align: left; }
+  .ticket .cta { display: inline-block; margin-top: 10px; font: 600 11px/1 var(--sans); letter-spacing: .22em; text-transform: uppercase; color: var(--ink); border-bottom: 1.5px solid var(--accent); padding-bottom: 4px; text-decoration: none; }
+  .ticket .text { text-align: left; }
+
+  .ticket .hint-code { margin-top: 6px; font: 500 12px/1.3 var(--sans); letter-spacing: .08em; color: var(--ink); text-align: left; }
+  .ticket .hint-code b { font: 700 15px/1 var(--sans); letter-spacing: .18em; margin-left: 4px; }
+
+  /* Textos longos: apertam-se os espaços e encolhem-se os blocos de leitura */
+  body.t-long .event .time { font-size: 24px; }
+  body.t-long .event .venue { font-size: 16px; }
+  body.t-long .event .address { font-size: 12px; }
+  body.t-long .message { font-size: 16.5px; -webkit-line-clamp: 3; }
+  body.n-long.t-long .date-day { font-size: 76px; }
+  body.n-long.t-long .page { padding-top: 46px; padding-bottom: 44px; }
+</style>
+</head>
+<body class="n-{{nameLength}} t-{{textLength}}">
+  <div class="art"></div>
+  <main class="page">
+    <p class="eyebrow">Convite de casamento</p>
+
+    <h1 class="names">
+      <span class="name">{{coupleName1}}</span>
+      <span class="amp">e</span>
+      <span class="name">{{coupleName2}}</span>
+    </h1>
+
+    <section class="date">
+      <div class="date-row">
+        <span class="date-side left">{{dayOfWeek}}</span>
+        <span class="date-day">{{dayNumber}}</span>
+        <span class="date-side right">às {{ceremonyTime}}</span>
+      </div>
+      <p class="date-month">{{monthName}} de {{year}}</p>
+    </section>
+
+    <section class="events">
+      <div class="event">
+        <h3>Cerimónia</h3>
+        <p class="time">{{ceremonyTime}}</p>
+        <p class="venue">{{ceremonyVenue}}</p>
+        {{#if ceremonyAddress}}<p class="address">{{ceremonyAddress}}</p>{{/if}}
+      </div>
+      <div class="rule"></div>
+      <div class="event">
+        <h3>Receção</h3>
+        <p class="time">{{receptionTime}}</p>
+        <p class="venue">{{receptionVenue}}</p>
+        {{#if receptionAddress}}<p class="address">{{receptionAddress}}</p>{{/if}}
+      </div>
+    </section>
+
+    <section class="notes">
+      {{#if dressCode}}<p class="dress"><b>Vestuário</b>{{dressCode}}</p>{{/if}}
+      {{#if customMessage}}<p class="message">{{customMessage}}</p>{{/if}}
+    </section>
+
+    <section class="ticket">
+      <img src="{{qrcodeDataUrl}}" alt="QR Code do convite">
+      <div class="text">
+        <p class="for">Para</p>
+        <p class="guest">{{guestName}}</p>
+        <p class="hint">Apresente este QR Code à entrada</p>
+        {{#if inviteCode}}<p class="hint-code">Código do convite <b>{{inviteCode}}</b></p>{{/if}}
+        <a class="cta" href="{{rsvpUrl}}">Confirmar presença</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

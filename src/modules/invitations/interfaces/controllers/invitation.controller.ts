@@ -1,7 +1,13 @@
-import { Controller, Get, Post, Put, Body, Param, Query } from '@nestjs/common';
+import { Controller, Get, Post, Put, Body, Param, Query, HttpCode } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
-import { InvitationService, CreateInvitationDto } from '../../application/services/invitation.service';
+import { Throttle } from '@nestjs/throttler';
+import { InvitationService } from '../../application/services/invitation.service';
+import { CreateInvitationDto } from '../../application/dtos/invitation.dto';
 import { Public } from '@modules/auth/infrastructure/decorators/public.decorator';
+import { CurrentUser, CurrentUserData } from '@modules/auth/infrastructure/decorators/current-user.decorator';
+
+// Endpoints públicos identificados por token: limite mais apertado contra adivinhação de tokens
+const PUBLIC_TOKEN_LIMIT = { default: { limit: 30, ttl: 60000 } };
 
 @ApiTags('invitations')
 @Controller('invitations')
@@ -11,18 +17,19 @@ export class InvitationController {
   @Post()
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Criar novo convite' })
-  async create(@Body() dto: CreateInvitationDto) {
-    return this.invitationService.create(dto);
+  async create(@CurrentUser() user: CurrentUserData, @Body() dto: CreateInvitationDto) {
+    return this.invitationService.create(user, dto);
   }
 
   @Get()
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Listar convites por casamento' })
-  async findByWedding(@Query('weddingId') weddingId: string) {
-    return this.invitationService.findByWedding(weddingId);
+  async findByWedding(@CurrentUser() user: CurrentUserData, @Query('weddingId') weddingId: string) {
+    return this.invitationService.findByWedding(user, weddingId);
   }
 
   @Public()
+  @Throttle(PUBLIC_TOKEN_LIMIT)
   @Get('token/:token')
   @ApiOperation({ summary: 'Obter convite por token (público)' })
   async findByToken(@Param('token') token: string) {
@@ -30,13 +37,15 @@ export class InvitationController {
   }
 
   @Put(':id/send')
+  @HttpCode(202)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Enviar convite' })
-  async send(@Param('id') id: string) {
-    return this.invitationService.send(id);
+  @ApiOperation({ summary: 'Iniciar o envio do convite (corre em segundo plano; consulte o progresso na listagem)' })
+  async send(@CurrentUser() user: CurrentUserData, @Param('id') id: string) {
+    return this.invitationService.send(user, id);
   }
 
   @Public()
+  @Throttle(PUBLIC_TOKEN_LIMIT)
   @Put('token/:token/opened')
   @ApiOperation({ summary: 'Marcar convite como aberto' })
   async markAsOpened(@Param('token') token: string) {
@@ -44,6 +53,7 @@ export class InvitationController {
   }
 
   @Public()
+  @Throttle(PUBLIC_TOKEN_LIMIT)
   @Put('token/:token/responded')
   @ApiOperation({ summary: 'Marcar convite como respondido' })
   async markAsResponded(@Param('token') token: string) {
@@ -51,20 +61,17 @@ export class InvitationController {
   }
 
   @Public()
+  @Throttle(PUBLIC_TOKEN_LIMIT)
   @Get('validate/:token')
   @ApiOperation({ summary: 'Validar QR Code / Token do convite' })
   async validateToken(@Param('token') token: string) {
     return this.invitationService.validateInvitationToken(token);
   }
 
-  @Public()
   @Post('validate/:token/checkin')
-  @ApiOperation({ summary: 'Marcar convite como validado (check-in)' })
-  async checkIn(
-    @Param('token') token: string,
-    @Body('validatedBy') validatedBy: string,
-  ) {
-    return this.invitationService.markAsValidated(token, validatedBy);
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Check-in na entrada (requer login do dono do casamento ou admin)' })
+  async checkIn(@CurrentUser() user: CurrentUserData, @Param('token') token: string) {
+    return this.invitationService.markAsValidated(user, token);
   }
 }
-

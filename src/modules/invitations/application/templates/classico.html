@@ -1,224 +1,140 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-PT">
 <head>
   <meta charset="UTF-8">
   <title>Convite Clássico</title>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Lato:wght@300;400&display=swap" rel="stylesheet">
-  
+
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+    @page { size: A4; margin: 0; }
+    * { margin: 0; padding: 0; box-sizing: border-box; overflow-wrap: anywhere; }
+    html { -webkit-print-color-adjust: exact; print-color-adjust: exact; background: #1a1a1a; }
 
     body {
       width: 210mm;
       height: 297mm;
+      margin: 0;
+      overflow: hidden;
       background: #1a1a1a;
-      font-family: 'Lato', sans-serif;
+      font-family: 'Lato', Arial, sans-serif;
       color: #d4af37;
       position: relative;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;
     }
 
     .page {
       width: 100%;
       height: 100%;
-      padding: 60px;
+      padding: 56px 64px;
       display: flex;
       align-items: center;
       justify-content: center;
+      overflow: hidden;
     }
 
-    /* Borda dourada ornamental */
-    .gold-border {
-      position: absolute;
-      border: 2px solid #d4af37;
-    }
+    .gold-border { position: absolute; border: 2px solid #d4af37; }
+    .border-outer { top: 30px; left: 30px; right: 30px; bottom: 30px; }
+    .border-inner { top: 40px; left: 40px; right: 40px; bottom: 40px; border-width: 1px; opacity: 0.5; }
 
-    .border-outer {
-      top: 30px;
-      left: 30px;
-      right: 30px;
-      bottom: 30px;
-    }
+    .corner-ornament { position: absolute; width: 80px; height: 80px; border: 1px solid #d4af37; opacity: 0.3; }
+    .ornament-tl { top: 50px; left: 50px; border-right: none; border-bottom: none; }
+    .ornament-tr { top: 50px; right: 50px; border-left: none; border-bottom: none; }
+    .ornament-bl { bottom: 50px; left: 50px; border-right: none; border-top: none; }
+    .ornament-br { bottom: 50px; right: 50px; border-left: none; border-top: none; }
 
-    .border-inner {
-      top: 40px;
-      left: 40px;
-      right: 40px;
-      bottom: 40px;
-      border-width: 1px;
-      opacity: 0.5;
-    }
-
-    /* Ornamentos nos cantos */
-    .corner-ornament {
-      position: absolute;
-      width: 80px;
-      height: 80px;
-      border: 1px solid #d4af37;
-      opacity: 0.3;
-    }
-
-    .ornament-tl {
-      top: 50px;
-      left: 50px;
-      border-right: none;
-      border-bottom: none;
-    }
-
-    .ornament-tr {
-      top: 50px;
-      right: 50px;
-      border-left: none;
-      border-bottom: none;
-    }
-
-    .ornament-bl {
-      bottom: 50px;
-      left: 50px;
-      border-right: none;
-      border-top: none;
-    }
-
-    .ornament-br {
-      bottom: 50px;
-      right: 50px;
-      border-left: none;
-      border-top: none;
-    }
-
-    .invitation-content {
-      max-width: 600px;
-      text-align: center;
-      position: relative;
-      z-index: 10;
-    }
+    .invitation-content { width: 100%; max-width: 600px; text-align: center; position: relative; z-index: 10; }
 
     .monogram {
-      font-family: 'Playfair Display', serif;
-      font-size: 72px;
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 44px;
       font-weight: 400;
       color: #d4af37;
-      margin-bottom: 40px;
-      letter-spacing: 10px;
+      margin-bottom: 10px;
+      letter-spacing: 8px;
+      line-height: 1.1;
     }
 
     .opening-line {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 300;
       letter-spacing: 5px;
       text-transform: uppercase;
-      margin-bottom: 30px;
+      margin-bottom: 4px;
       color: #b8945f;
     }
+
+    .guest { font-size: 13px; letter-spacing: 1px; color: #ccc; margin-top: 6px; }
+    .guest span { color: #d4af37; }
 
     .divider-line {
       width: 200px;
       height: 1px;
       background: linear-gradient(90deg, transparent, #d4af37, transparent);
-      margin: 30px auto;
+      margin: 14px auto;
     }
 
     .couple-names {
-      font-family: 'Playfair Display', serif;
-      font-size: 58px;
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: clamp(30px, 5.6vw, 46px);
       font-weight: 400;
       font-style: italic;
-      line-height: 1.4;
-      margin: 30px 0;
+      line-height: 1.2;
+      margin: 10px 0;
     }
 
-    .and-symbol {
-      font-size: 36px;
-      font-style: normal;
-      margin: 0 20px;
-    }
+    .and-symbol { font-size: 26px; font-style: normal; margin: 0 20px; }
 
     .parents-blessing {
-      font-size: 12px;
+      font-size: 11px;
       letter-spacing: 2px;
       text-transform: uppercase;
-      margin: 25px 0;
+      margin: 8px 0;
       color: #b8945f;
+      line-height: 1.5;
     }
 
-    .date-section {
-      margin: 45px 0;
-      font-family: 'Playfair Display', serif;
-    }
+    .date-section { margin: 14px 0; font-family: 'Playfair Display', Georgia, serif; }
+    .date-main { font-size: 18px; letter-spacing: 3px; text-transform: uppercase; }
+    .date-day { font-size: 56px; font-weight: 400; margin: 4px 0; line-height: 1.1; }
+    .date-month-year { font-size: 17px; letter-spacing: 2px; text-transform: uppercase; }
 
-    .date-main {
-      font-size: 20px;
-      letter-spacing: 3px;
-      text-transform: uppercase;
-    }
-
-    .date-day {
-      font-size: 70px;
-      font-weight: 400;
-      margin: 15px 0;
-    }
-
-    .date-month-year {
-      font-size: 18px;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-    }
-
-    .venue-block {
-      margin: 40px 0;
-      font-size: 14px;
-      line-height: 2;
-    }
-
+    .venues { display: flex; gap: 30px; justify-content: center; align-items: flex-start; margin: 12px 0; }
+    .venue-block { flex: 1; min-width: 0; font-size: 13px; line-height: 1.5; }
     .venue-title {
-      font-family: 'Playfair Display', serif;
-      font-size: 16px;
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 15px;
       font-weight: 700;
       letter-spacing: 2px;
       text-transform: uppercase;
-      margin-bottom: 15px;
+      margin-bottom: 6px;
     }
+    .venue-text { font-weight: 300; color: #ccc; }
+    .venue-time { color: #d4af37; font-weight: 400; margin-top: 2px; }
 
-    .venue-text {
-      font-weight: 300;
-      color: #ccc;
-    }
-
-    .qrcode-container {
-      margin-top: 50px;
-      padding: 20px;
-      border: 1px solid #d4af37;
-      display: inline-block;
-    }
-
-    .qrcode-container img {
-      width: 100px;
-      height: 100px;
-      filter: invert(1);
-    }
-
-    .qrcode-text {
-      margin-top: 15px;
-      font-size: 10px;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-    }
+    .dress { margin: 8px 0; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: #b8945f; }
+    .dress strong { font-weight: 400; color: #d4af37; }
 
     .closing-message {
-      margin-top: 40px;
+      margin: 12px auto 0;
       font-style: italic;
-      font-size: 13px;
-      line-height: 1.8;
+      font-size: 12px;
+      line-height: 1.5;
       max-width: 500px;
-      margin-left: auto;
-      margin-right: auto;
       color: #b8945f;
     }
+
+    .footer-row { display: flex; align-items: center; justify-content: center; gap: 24px; margin-top: 18px; }
+    .qrcode-container { padding: 8px; background: #fff; border: 2px solid #d4af37; flex: none; }
+    .qrcode-container img { display: block; width: 32mm; height: 32mm; }
+    .qr-side { text-align: left; max-width: 230px; }
+    .qrcode-text { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; line-height: 1.5; margin-bottom: 8px; }
+    .rsvp-link a { color: #d4af37; font-size: 12px; letter-spacing: 1px; text-decoration: underline; }
   </style>
 </head>
 <body>
   <div class="gold-border border-outer"></div>
   <div class="gold-border border-inner"></div>
-  
+
   <div class="corner-ornament ornament-tl"></div>
   <div class="corner-ornament ornament-tr"></div>
   <div class="corner-ornament ornament-bl"></div>
@@ -226,23 +142,21 @@
 
   <div class="page">
     <div class="invitation-content">
-      <!-- Monograma -->
       <div class="monogram">{{initials}}</div>
 
       <div class="opening-line">Têm a honra de convidar</div>
+      <div class="guest"><span>Para:</span> {{guestName}}</div>
 
       <div class="divider-line"></div>
 
-      <!-- Nomes -->
       <div class="couple-names">
-        {{coupleName1}}<br/><span class="and-symbol">&</span><br/>{{coupleName2}}
+        {{coupleName1}}<br/><span class="and-symbol">&amp;</span><br/>{{coupleName2}}
       </div>
 
       <div class="divider-line"></div>
 
-      <div class="parents-blessing">Para celebrar sua união</div>
+      <div class="parents-blessing">Para celebrar a sua união</div>
 
-      <!-- Data -->
       <div class="date-section">
         <div class="date-main">{{dayOfWeek}}</div>
         <div class="date-day">{{dayNumber}}</div>
@@ -251,40 +165,44 @@
 
       <div class="divider-line"></div>
 
-      <!-- Locais -->
-      <div class="venue-block">
-        <div class="venue-title">Cerimônia</div>
-        <div class="venue-text">
-          {{ceremonyVenue}}<br/>
-          {{ceremonyAddress}}<br/>
-          {{ceremonyTime}}
+      <div class="venues">
+        <div class="venue-block">
+          <div class="venue-title">Cerimónia</div>
+          <div class="venue-text">
+            {{ceremonyVenue}}
+            {{#if ceremonyAddress}}<br/>{{ceremonyAddress}}{{/if}}
+          </div>
+          <div class="venue-time">{{ceremonyTime}}</div>
+        </div>
+
+        <div class="venue-block">
+          <div class="venue-title">Receção</div>
+          <div class="venue-text">
+            {{receptionVenue}}
+            {{#if receptionAddress}}<br/>{{receptionAddress}}{{/if}}
+          </div>
+          <div class="venue-time">{{receptionTime}}</div>
         </div>
       </div>
 
-      <div class="venue-block">
-        <div class="venue-title">Recepção</div>
-        <div class="venue-text">
-          {{receptionVenue}}<br/>
-          {{receptionAddress}}<br/>
-          {{receptionTime}}
-        </div>
-      </div>
-
-      {{#if customMessage}}
-      <div class="closing-message">
-        "{{customMessage}}"
-      </div>
+      {{#if dressCode}}
+      <div class="dress"><strong>Traje:</strong> {{dressCode}}</div>
       {{/if}}
 
-      <!-- QR Code -->
-      <div class="qrcode-container">
-        <img src="{{qrcodeDataUrl}}" alt="QR Code" />
-        <div class="qrcode-text">Confirme sua presença</div>
-      </div>
+      {{#if customMessage}}
+      <div class="closing-message">"{{customMessage}}"</div>
+      {{/if}}
 
-      <div style="margin-top: 20px; font-size: 11px; letter-spacing: 1px;">{{rsvpUrl}}</div>
+      <div class="footer-row">
+        <div class="qrcode-container">
+          <img src="{{qrcodeDataUrl}}" alt="QR Code do convite" />
+        </div>
+        <div class="qr-side">
+          <div class="qrcode-text">Apresente este QR Code à entrada</div>
+          <div class="rsvp-link"><a href="{{rsvpUrl}}">Confirmar presença</a></div>
+        </div>
+      </div>
     </div>
   </div>
 </body>
 </html>
-

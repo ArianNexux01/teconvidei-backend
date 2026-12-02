@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <title>Convite Boho</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;1,9..144,300;1,9..144,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    @page { size: A4; margin: 0; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body {
+      width: 210mm; height: 297mm; overflow: hidden; margin: 0;
+      background: #f2e6d3;
+      font-family: 'Jost', 'Helvetica Neue', Arial, sans-serif;
+      color: #4a2c20;
+      position: relative;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
+    .grass { position: absolute; bottom: 0; z-index: 0; }
+    .grass.l { left: 0; width: 34mm; height: 170mm; }
+    .grass.r { right: 0; width: 34mm; height: 170mm; transform: scaleX(-1); }
+    .sun-top { position: absolute; top: 0; left: 0; width: 210mm; height: 40mm; z-index: 0; }
+
+    .page {
+      position: relative; z-index: 2;
+      height: 297mm; padding: 16mm 34mm 14mm;
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+      overflow-wrap: anywhere;
+    }
+    .main { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; width: 100%; }
+    .kicker {
+      font-size: 8.5pt; letter-spacing: 0.32em; text-transform: uppercase; font-weight: 500;
+      color: #a8472b; margin-bottom: 5mm;
+    }
+    .arch {
+      width: 118mm; min-height: 100mm;
+      background: #b5532f;
+      border-radius: 59mm 59mm 0 0;
+      padding: 16mm 10mm 40mm;
+      position: relative; overflow: hidden;
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      color: #f9efe0;
+    }
+    .arch .rays { position: absolute; left: 0; bottom: 0; width: 118mm; height: 44mm; z-index: 0; }
+    .arch .inner { position: relative; z-index: 1; }
+    .names {
+      font-family: 'Fraunces', Georgia, serif; font-weight: 300; font-style: italic;
+      font-size: 34pt; line-height: 1.05; letter-spacing: -0.01em;
+    }
+    .amp {
+      display: block; font-style: normal; font-weight: 500; font-size: 15pt; color: #f1c26a;
+      margin: 1.5mm 0; letter-spacing: 0.1em;
+    }
+    .arch-base { width: 118mm; height: 1.4mm; background: #d6a23f; margin-bottom: 6mm; }
+
+    .parents { font-size: 8.5pt; line-height: 1.5; color: #7a4a38; margin-bottom: 5mm; }
+    .parents .t { font-size: 7.5pt; letter-spacing: 0.28em; text-transform: uppercase; color: #a8472b; display: block; margin-bottom: 1mm; font-weight: 500; }
+    .parents .row { display: flex; justify-content: center; gap: 12mm; }
+    .parents .row div { font-family: 'Fraunces', Georgia, serif; font-style: italic; font-size: 10pt; }
+
+    .date { display: flex; align-items: center; justify-content: center; gap: 7mm; margin: 2mm 0 8mm; }
+    .date .dw { font-size: 8.5pt; letter-spacing: 0.3em; text-transform: uppercase; font-weight: 500; color: #a8472b; }
+    .date .dn { font-family: 'Fraunces', Georgia, serif; font-size: 40pt; font-weight: 500; line-height: 1; color: #4a2c20; }
+    .date .dm { font-size: 8.5pt; letter-spacing: 0.3em; text-transform: uppercase; font-weight: 500; color: #a8472b; }
+    .date .bar { width: 0.4mm; height: 14mm; background: #d6a23f; }
+    .date .col { display: flex; flex-direction: column; gap: 1mm; }
+
+    .events { display: flex; width: 100%; justify-content: center; gap: 0; margin-bottom: 6mm; }
+    .event { flex: 1; padding: 0 5mm; }
+    .event + .event { border-left: 0.3mm solid #d6a23f; }
+    .lbl { font-size: 7.5pt; letter-spacing: 0.3em; text-transform: uppercase; color: #a8472b; font-weight: 500; margin-bottom: 1.5mm; }
+    .time { font-family: 'Fraunces', Georgia, serif; font-size: 17pt; font-weight: 500; line-height: 1.1; margin-bottom: 1.5mm; }
+    .venue { font-size: 10pt; font-weight: 500; line-height: 1.3; }
+    .addr { font-size: 8.5pt; font-weight: 300; line-height: 1.35; color: #6b4535; margin-top: 0.8mm; }
+
+    .extra { margin: 1mm 0 3mm; max-width: 135mm; }
+    .dress { font-size: 9pt; margin-bottom: 2.5mm; }
+    .dress b { font-size: 7.5pt; letter-spacing: 0.28em; text-transform: uppercase; color: #a8472b; font-weight: 500; margin-right: 2mm; }
+    .msg { font-family: 'Fraunces', Georgia, serif; font-style: italic; font-weight: 300; font-size: 10.5pt; line-height: 1.45; color: #5a3526; }
+
+    .foot { padding-top: 4mm; width: 100%; display: flex; flex-direction: column; align-items: center; }
+    .para { font-size: 8.5pt; letter-spacing: 0.18em; text-transform: uppercase; color: #6b4535; margin-bottom: 2.5mm; }
+    .para b { font-family: 'Fraunces', Georgia, serif; font-style: italic; text-transform: none; letter-spacing: 0; font-size: 13pt; font-weight: 400; color: #4a2c20; display: block; margin-top: 0.5mm; }
+    .qrwrap { background: #fff8ec; border: 0.4mm solid #d6a23f; border-radius: 3mm; padding: 3mm 5mm 3mm 3mm; display: flex; align-items: center; gap: 5mm; text-align: left; }
+    .qrwrap img { width: 32mm; height: 32mm; display: block; background: #fff; padding: 1.5mm; }
+    .qrtext { font-size: 9pt; line-height: 1.4; max-width: 50mm; }
+    .qrtext a { display: inline-block; margin-top: 1.5mm; color: #fff8ec; background: #b5532f; text-decoration: none; font-size: 8pt; letter-spacing: 0.14em; text-transform: uppercase; padding: 1.4mm 3mm; border-radius: 5mm; }
+  </style>
+</head>
+<body>
+  <svg class="grass l" viewBox="0 0 30 150" preserveAspectRatio="xMinYMax meet" aria-hidden="true">
+    <g fill="none" stroke-linecap="round">
+      <path d="M6 150 C 7 110, 4 80, 10 36" stroke="#c9a05a" stroke-width="0.5"/>
+      <path d="M12 150 C 13 112, 16 86, 14 52" stroke="#b5532f" stroke-width="0.5"/>
+      <path d="M3 150 C 3 120, 2 100, 4 76" stroke="#d6a23f" stroke-width="0.5"/>
+      <path d="M18 150 C 18 120, 22 100, 24 84" stroke="#c9a05a" stroke-width="0.5"/>
+    </g>
+    <g fill="#d9b982" opacity="0.8">
+      <path d="M10 36 C 6 44, 6 56, 10 70 C 13 58, 13 46, 10 36Z"/>
+      <path d="M14 52 C 10 60, 11 74, 14 88 C 18 74, 18 62, 14 52Z" fill="#c98b6a"/>
+      <path d="M4 76 C 1 84, 1 94, 4 106 C 7 94, 7 84, 4 76Z" fill="#e6cc9b"/>
+      <path d="M24 84 C 21 92, 21 102, 24 114 C 27 102, 27 92, 24 84Z" fill="#d9b982"/>
+    </g>
+    <g fill="#b5532f" opacity="0.85">
+      <path d="M-2 150 A 14 14 0 0 1 26 150 Z" transform="translate(0 0)" opacity="0.0"/>
+    </g>
+  </svg>
+  <svg class="grass r" viewBox="0 0 30 150" preserveAspectRatio="xMinYMax meet" aria-hidden="true">
+    <g fill="none" stroke-linecap="round">
+      <path d="M8 150 C 9 118, 6 92, 11 60" stroke="#b5532f" stroke-width="0.5"/>
+      <path d="M15 150 C 14 120, 18 96, 18 70" stroke="#c9a05a" stroke-width="0.5"/>
+      <path d="M22 150 C 21 126, 24 110, 22 92" stroke="#d6a23f" stroke-width="0.5"/>
+    </g>
+    <g opacity="0.85">
+      <path d="M11 60 C 7 68, 8 80, 11 94 C 15 80, 15 68, 11 60Z" fill="#c98b6a"/>
+      <path d="M18 70 C 14 78, 15 90, 18 104 C 22 90, 22 78, 18 70Z" fill="#d9b982"/>
+      <path d="M22 92 C 19 100, 19 110, 22 120 C 25 110, 25 100, 22 92Z" fill="#e6cc9b"/>
+    </g>
+  </svg>
+
+  <div class="page">
+    <div class="main">
+    <div class="kicker">Convidamo-lo para o nosso casamento</div>
+
+    <div class="arch">
+      <svg class="rays" viewBox="0 0 118 44" aria-hidden="true">
+        <g transform="translate(59 44)" stroke="#e08a5e" stroke-width="0.9" stroke-linecap="round" opacity="0.8">
+          <line x1="0" y1="-26" x2="0" y2="-36"/>
+          <line x1="-13" y1="-22" x2="-18" y2="-31"/>
+          <line x1="13" y1="-22" x2="18" y2="-31"/>
+          <line x1="-22" y1="-13" x2="-31" y2="-18"/>
+          <line x1="22" y1="-13" x2="31" y2="-18"/>
+          <line x1="-27" y1="0" x2="-37" y2="0"/>
+          <line x1="27" y1="0" x2="37" y2="0"/>
+        </g>
+        <path d="M39 44 A 20 20 0 0 1 79 44 Z" fill="#d6a23f"/>
+        <path d="M47 44 A 12 12 0 0 1 71 44 Z" fill="#e8c06a"/>
+      </svg>
+      <div class="inner">
+        <div class="names">{{coupleName1}}<span class="amp">&amp;</span>{{coupleName2}}</div>
+      </div>
+    </div>
+    <div class="arch-base"></div>
+
+    {{#if parent1Name1}}
+    <div class="parents">
+      <span class="t">Com a bênção dos pais</span>
+      <div class="row">
+        <div>{{parent1Name1}}<br>{{parent1Name2}}</div>
+        <div>{{parent2Name1}}<br>{{parent2Name2}}</div>
+      </div>
+    </div>
+    {{/if}}
+
+    <div class="date">
+      <div class="col" style="text-align:right"><span class="dw">{{dayOfWeek}}</span></div>
+      <div class="bar"></div>
+      <div class="dn">{{dayNumber}}</div>
+      <div class="bar"></div>
+      <div class="col" style="text-align:left"><span class="dm">{{monthName}}</span><span class="dm">{{year}}</span></div>
+    </div>
+
+    <div class="events">
+      <div class="event">
+        <div class="lbl">Cerimónia</div>
+        <div class="time">{{ceremonyTime}}</div>
+        <div class="venue">{{ceremonyVenue}}</div>
+        {{#if ceremonyAddress}}<div class="addr">{{ceremonyAddress}}</div>{{/if}}
+      </div>
+      <div class="event">
+        <div class="lbl">Receção</div>
+        <div class="time">{{receptionTime}}</div>
+        <div class="venue">{{receptionVenue}}</div>
+        {{#if receptionAddress}}<div class="addr">{{receptionAddress}}</div>{{/if}}
+      </div>
+    </div>
+
+    <div class="extra">
+      {{#if dressCode}}<div class="dress"><b>Traje</b>{{dressCode}}</div>{{/if}}
+      {{#if customMessage}}<div class="msg">{{customMessage}}</div>{{/if}}
+    </div>
+
+    </div>
+
+    <div class="foot">
+      <div class="para">Para<b>{{guestName}}</b></div>
+      <div class="qrwrap">
+        <img src="{{qrcodeDataUrl}}" alt="QR Code do convite">
+        <div class="qrtext">
+          Apresente este QR Code à entrada<br>
+          <a href="{{rsvpUrl}}">Confirmar presença</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
