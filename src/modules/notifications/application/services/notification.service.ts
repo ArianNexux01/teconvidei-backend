@@ -1,6 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
 import { Transporter } from 'nodemailer';
+import { randomUUID } from 'crypto';
+
+const SMS_MAX_ATTEMPTS = 3;
+const SMS_TIMEOUT_MS = 10_000;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export interface EmailOptions {
   to: string;
@@ -11,6 +16,21 @@ export interface EmailOptions {
     content: Buffer;
     contentType: string;
   }>;
+}
+
+/**
+ * Número em formato internacional. Aceita "923 456 789" (assume Angola, +244), "+244923456789"
+ * e "00244923456789". Devolve null se não parecer um número de telefone.
+ */
+export function normalizePhone(raw: string | null | undefined): string | null {
+  let value = (raw || '').trim().replace(/[\s().-]/g, '');
+  if (!value) return null;
+  if (value.startsWith('00')) value = `+${value.slice(2)}`;
+  if (!value.startsWith('+')) {
+    if (/^9\d{8}$/.test(value)) value = `+244${value}`;
+    else return null;
+  }
+  return /^\+\d{9,15}$/.test(value) ? value : null;
 }
 
 @Injectable()
@@ -115,7 +135,7 @@ export class NotificationService {
 
     try {
       const info = await this.transporter.sendMail({
-        from: "bentojulio2022@gmail.com",
+        from: process.env.SMTP_FROM || process.env.SMTP_USER || 'Te Convidei <convites@convideite.com>',
         to: options.to,
         subject: options.subject,
         html: options.html,
@@ -155,11 +175,78 @@ export class NotificationService {
   }
 
   /**
-   * Envia SMS (implementação básica)
+   * Envia um SMS pela Ziett (https://ziett.co/pt/docs). Variáveis: ZIETT_API_KEY (zk_live_... envia
+   * e cobra; zk_test_... simula) e ZIETT_SENDER_ID (UUID do Sender ID da organização).
+   * Sem configuração falha de forma clara, em vez de fingir que enviou. Para desenvolvimento,
+   * SMS_SIMULATE=true só escreve a mensagem no log.
+   *
+   * A Ziett responde 202 quando aceita a mensagem para a fila: isso não garante a entrega.
    */
   async sendSMS(to: string, message: string): Promise<void> {
-    this.logger.log(`📱 Enviando SMS para ${to}: ${message}`);
-    this.logger.log(`✅ SMS enviado com sucesso para ${to}`);
+    const phone = normalizePhone(to);
+    if (!phone) throw new Error('Número de telefone inválido');
+
+    if (process.env.SMS_SIMULATE === 'true') {
+      this.logger.warn(`SMS simulado para ${phone}: ${message}`);
+      return;
+    }
+
+    const apiKey = process.env.ZIETT_API_KEY;
+    const senderId = process.env.ZIETT_SENDER_ID;
+    if (!apiKey || !senderId) throw new Error('SMS não configurado (ZIETT_API_KEY e ZIETT_SENDER_ID)');
+
+    const baseUrl = (process.env.ZIETT_API_URL || 'https://api.ziett.co/c/v1').replace(/\/+$/, '');
+    // A mesma chave em todas as tentativas: se a resposta se perder, a Ziett não envia duas vezes
+    const idempotencyKey = randomUUID();
+    const body = JSON.stringify({
+      remitter_id: senderId,
+      channel_type: 'SMS',
+      target_e164: phone,
+      content: message,
+    });
+
+    let lastError = 'sem resposta';
+    for (let attempt = 1; attempt <= SMS_MAX_ATTEMPTS; attempt++) {
+      try {
+        const response = await fetch(`${baseUrl}/messages`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-API-KEY': apiKey, 'Idempotency-Key': idempotencyKey },
+          body,
+          signal: AbortSignal.timeout(SMS_TIMEOUT_MS),
+        });
+
+        if (response.ok) {
+          const result = (await response.json().catch(() => ({}))) as { message_id?: string };
+          this.logger.log(`SMS aceite pela Ziett para ${phone}${result.message_id ? ` (${result.message_id})` : ''}`);
+          return;
+        }
+
+        const error = (await response.json().catch(() => ({}))) as { code?: string; message?: string; fields?: Record<string, string> };
+        lastError = `Ziett ${response.status}${error.code ? ` ${error.code}` : ''}: ${error.message || response.statusText}`;
+        if (error.fields) lastError += ` (${Object.entries(error.fields).map(([k, v]) => `${k}: ${v}`).join('; ')})`;
+
+        // Só vale a pena repetir quando o problema é passageiro: limite de pedidos ou falha do servidor
+        const retryable = response.status === 429 || response.status >= 500;
+        if (!retryable || attempt === SMS_MAX_ATTEMPTS) break;
+
+        const retryAfter = Number(response.headers.get('retry-after'));
+        const waitMs = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1000, 30_000) : 500 * 2 ** attempt;
+        await sleep(waitMs + Math.random() * 250);
+      } catch (error) {
+        // Falha de rede ou tempo esgotado: tenta outra vez
+        lastError = `Ziett inacessível: ${(error as Error).message}`;
+        if (attempt === SMS_MAX_ATTEMPTS) break;
+        await sleep(500 * 2 ** attempt + Math.random() * 250);
+      }
+    }
+
+    this.logger.error(`SMS para ${phone} falhou: ${lastError}`);
+    throw new Error(lastError);
+  }
+
+  /** Indica se há forma de enviar SMS neste ambiente (credenciais ou simulação). */
+  isSmsAvailable(): boolean {
+    return process.env.SMS_SIMULATE === 'true' || !!(process.env.ZIETT_API_KEY && process.env.ZIETT_SENDER_ID);
   }
 
   /**

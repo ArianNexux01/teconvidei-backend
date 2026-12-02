@@ -1,49 +1,50 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Param, Query, ParseEnumPipe } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
-import { GalleryService, UploadPhotoDto } from '../../application/services/gallery.service';
-import { Public } from '@modules/auth/infrastructure/decorators/public.decorator';
+import { PhotoStatus } from '@prisma/client';
+import { GalleryService } from '../../application/services/gallery.service';
+import { CurrentUser, CurrentUserData } from '@modules/auth/infrastructure/decorators/current-user.decorator';
 
+/**
+ * Moderação do casal. O envio de fotos pelos convidados faz-se na página pública do evento
+ * (POST /public/events/:slug/photos), identificando o convidado pelo código do convite.
+ */
 @ApiTags('gallery')
+@ApiBearerAuth()
 @Controller('gallery')
 export class GalleryController {
   constructor(private readonly galleryService: GalleryService) {}
 
-  @Public()
-  @Post('upload')
-  @ApiOperation({ summary: 'Upload de foto (público)' })
-  async upload(@Body() dto: UploadPhotoDto) {
-    return this.galleryService.upload(dto);
-  }
-
   @Get()
-  @ApiBearerAuth()
   @ApiOperation({ summary: 'Listar fotos' })
   async findByWedding(
+    @CurrentUser() user: CurrentUserData,
     @Query('weddingId') weddingId: string,
-    @Query('status') status?: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED',
+    @Query('status', new ParseEnumPipe(PhotoStatus, { optional: true })) status?: PhotoStatus,
   ) {
-    return this.galleryService.findByWedding(weddingId, status);
+    return this.galleryService.findByWedding(user, weddingId, status);
+  }
+
+  @Put('approve-all')
+  @ApiOperation({ summary: 'Aprovar todas as fotos pendentes' })
+  async approveAll(@CurrentUser() user: CurrentUserData, @Query('weddingId') weddingId: string) {
+    return this.galleryService.approveAllPending(user, weddingId);
   }
 
   @Put(':id/approve')
-  @ApiBearerAuth()
   @ApiOperation({ summary: 'Aprovar foto' })
-  async approve(@Param('id') id: string) {
-    return this.galleryService.approve(id);
+  async approve(@CurrentUser() user: CurrentUserData, @Param('id') id: string) {
+    return this.galleryService.approve(user, id);
   }
 
   @Put(':id/reject')
-  @ApiBearerAuth()
   @ApiOperation({ summary: 'Rejeitar foto' })
-  async reject(@Param('id') id: string) {
-    return this.galleryService.reject(id);
+  async reject(@CurrentUser() user: CurrentUserData, @Param('id') id: string) {
+    return this.galleryService.reject(user, id);
   }
 
   @Delete(':id')
-  @ApiBearerAuth()
   @ApiOperation({ summary: 'Remover foto' })
-  async delete(@Param('id') id: string) {
-    return this.galleryService.delete(id);
+  async delete(@CurrentUser() user: CurrentUserData, @Param('id') id: string) {
+    return this.galleryService.delete(user, id);
   }
 }
-

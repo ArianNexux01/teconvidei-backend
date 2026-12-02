@@ -1,4 +1,4 @@
-import { Injectable, Inject, UnauthorizedException } from '@nestjs/common';
+import { Injectable, Inject, UnauthorizedException, ConflictException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
@@ -38,7 +38,7 @@ export class AuthService {
     
     const existingUser = await this.userRepository.findByEmail(email);
     if (existingUser) {
-      throw new UnauthorizedException('Email já cadastrado');
+      throw new ConflictException('Email já cadastrado');
     }
 
     const hashedPassword = await bcrypt.hash(dto.password, 10);

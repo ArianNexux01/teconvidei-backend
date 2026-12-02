@@ -3,6 +3,9 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { ConfigModule } from '@shared/infrastructure/config/config.module';
 import { PrismaService } from '@shared/infrastructure/database/prisma.service';
+import { AccessModule } from '@shared/infrastructure/access/access.module';
+import { BillingModule } from '@modules/billing/billing.module';
+import { PlatformModule } from '@modules/admin/platform/platform.module';
 import { AuthModule } from '@modules/auth/auth.module';
 import { WeddingModule } from '@modules/weddings/wedding.module';
 import { GuestModule } from '@modules/guests/guest.module';
@@ -11,6 +14,7 @@ import { SeatingModule } from '@modules/seating/seating.module';
 import { BudgetModule } from '@modules/budget/budget.module';
 import { GiftModule } from '@modules/gifts/gift.module';
 import { GalleryModule } from '@modules/gallery/gallery.module';
+import { PublicEventModule } from '@modules/public-event/public-event.module';
 import { VendorModule } from '@modules/vendors/vendor.module';
 import { TemplateModule } from '@modules/admin/templates/template.module';
 import { JwtAuthGuard } from '@modules/auth/infrastructure/guards/jwt-auth.guard';
@@ -23,6 +27,8 @@ import { Reflector } from '@nestjs/core';
       ttl: 60000,
       limit: 100,
     }]),
+    AccessModule,
+    BillingModule,
     AuthModule,
     WeddingModule,
     GuestModule,
@@ -31,8 +37,10 @@ import { Reflector } from '@nestjs/core';
     BudgetModule,
     GiftModule,
     GalleryModule,
+    PublicEventModule,
     VendorModule,
     TemplateModule,
+    PlatformModule,
   ],
   providers: [
     PrismaService,

@@ -1,6 +1,8 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
-import { GuestService, CreateGuestDto, UpdateGuestDto } from '../../application/services/guest.service';
+import { GuestService } from '../../application/services/guest.service';
+import { CreateGuestDto, UpdateGuestDto, ImportGuestsDto } from '../../application/dtos/guest.dto';
+import { CurrentUser, CurrentUserData } from '@modules/auth/infrastructure/decorators/current-user.decorator';
 
 @ApiTags('guests')
 @ApiBearerAuth()
@@ -10,44 +12,47 @@ export class GuestController {
 
   @Post()
   @ApiOperation({ summary: 'Criar novo convidado' })
-  async create(@Body() dto: CreateGuestDto) {
-    return this.guestService.create(dto);
+  async create(@CurrentUser() user: CurrentUserData, @Body() dto: CreateGuestDto) {
+    return this.guestService.create(user, dto);
   }
 
   @Get()
   @ApiOperation({ summary: 'Listar convidados por casamento' })
-  async findByWedding(@Query('weddingId') weddingId: string) {
-    return this.guestService.findByWedding(weddingId);
+  async findByWedding(@CurrentUser() user: CurrentUserData, @Query('weddingId') weddingId: string) {
+    return this.guestService.findByWedding(user, weddingId);
   }
 
   @Get('statistics')
   @ApiOperation({ summary: 'Estatísticas de RSVP' })
-  async getStatistics(@Query('weddingId') weddingId: string) {
-    return this.guestService.getStatistics(weddingId);
+  async getStatistics(@CurrentUser() user: CurrentUserData, @Query('weddingId') weddingId: string) {
+    return this.guestService.getStatistics(user, weddingId);
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Obter convidado por ID' })
-  async findById(@Param('id') id: string) {
-    return this.guestService.findById(id);
+  async findById(@CurrentUser() user: CurrentUserData, @Param('id') id: string) {
+    return this.guestService.findById(user, id);
   }
 
   @Put(':id')
   @ApiOperation({ summary: 'Atualizar convidado' })
-  async update(@Param('id') id: string, @Body() dto: UpdateGuestDto) {
-    return this.guestService.update(id, dto);
+  async update(
+    @CurrentUser() user: CurrentUserData,
+    @Param('id') id: string,
+    @Body() dto: UpdateGuestDto,
+  ) {
+    return this.guestService.update(user, id, dto);
   }
 
   @Delete(':id')
   @ApiOperation({ summary: 'Remover convidado' })
-  async delete(@Param('id') id: string) {
-    return this.guestService.delete(id);
+  async delete(@CurrentUser() user: CurrentUserData, @Param('id') id: string) {
+    return this.guestService.delete(user, id);
   }
 
   @Post('import-csv')
   @ApiOperation({ summary: 'Importar convidados de CSV' })
-  async importCSV(@Body('weddingId') weddingId: string, @Body('data') data: any[]) {
-    return this.guestService.importFromCSV(weddingId, data);
+  async importCSV(@CurrentUser() user: CurrentUserData, @Body() dto: ImportGuestsDto) {
+    return this.guestService.importFromCSV(user, dto.weddingId, dto.data);
   }
 }
-

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<title>Convite Estrelas</title>
+<link href="https://fonts.googleapis.com/css2?family=Italiana&family=Raleway:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 0; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 210mm; height: 297mm; overflow: hidden; }
+  body {
+    position: relative;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    background: #0b1233;
+    color: #f2e9d3;
+    font-family: 'Raleway', 'Helvetica Neue', Arial, sans-serif;
+    font-weight: 300;
+    overflow-wrap: anywhere;
+  }
+  .decor { position: absolute; left: 0; top: 0; width: 210mm; height: 297mm; }
+
+  .eyebrow { position: absolute; top: 15mm; left: 0; right: 0; text-align: center; font-size: 2.4mm; letter-spacing: 0.5em; padding-left: 0.5em; text-transform: uppercase; color: #dbb65f; font-weight: 400; }
+
+  .content { position: absolute; left: 28mm; right: 28mm; top: 68mm; bottom: 17mm; display: flex; flex-direction: column; justify-content: space-between; gap: 3mm; align-items: center; text-align: center; }
+
+  .names { font-family: 'Italiana', Georgia, serif; font-size: 12.5mm; line-height: 1.02; color: #f7efdb; letter-spacing: 0.02em; }
+  .names .amp { display: block; font-size: 5.5mm; color: #dbb65f; margin: 0.6mm 0; letter-spacing: 0; }
+
+  .date { display: flex; align-items: center; justify-content: center; gap: 6mm; }
+  .date .n { font-family: 'Italiana', Georgia, serif; font-size: 16mm; line-height: 0.9; color: #e4c06a; }
+  .date .vr { width: 0.25mm; align-self: stretch; background: #dbb65f; opacity: 0.7; }
+  .date .t { text-align: left; font-size: 3mm; letter-spacing: 0.34em; text-transform: uppercase; line-height: 1.9; color: #f2e9d3; font-weight: 400; }
+
+  .events { width: 100%; text-align: left; }
+  .row { display: grid; grid-template-columns: 38mm 1fr; column-gap: 7mm; padding: 2.4mm 0; border-top: 0.2mm solid rgba(219,182,95,0.55); }
+  .row:last-child { border-bottom: 0.2mm solid rgba(219,182,95,0.55); }
+  .row .h { font-size: 2.3mm; letter-spacing: 0.36em; text-transform: uppercase; color: #dbb65f; font-weight: 500; }
+  .row .tm { font-family: 'Italiana', Georgia, serif; font-size: 8.5mm; line-height: 1; margin-top: 1.2mm; color: #f7efdb; }
+  .row .v { font-size: 3.4mm; line-height: 1.35; font-weight: 500; color: #f7efdb; }
+  .row .a { font-size: 2.9mm; line-height: 1.4; color: #bcc3dc; margin-top: 1mm; }
+
+  .dress { font-size: 3.1mm; line-height: 1.45; color: #e3e6f2; max-width: 125mm; }
+  .dress b { font-weight: 500; letter-spacing: 0.3em; text-transform: uppercase; font-size: 2.3mm; color: #dbb65f; margin-right: 2mm; }
+
+  .msg { font-family: 'Italiana', Georgia, serif; font-size: 4mm; line-height: 1.33; color: #efe6d0; max-width: 122mm; }
+
+  .parents { width: 100%; text-align: center; }
+  .parents .ph { font-size: 2.3mm; letter-spacing: 0.36em; text-transform: uppercase; color: #dbb65f; font-weight: 500; margin-bottom: 1.6mm; }
+  .parents .pg { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10mm; font-size: 3mm; line-height: 1.5; color: #e3e6f2; }
+
+  .foot { width: 100%; display: flex; align-items: center; justify-content: space-between; text-align: left; gap: 8mm; }
+  .guest { flex: 1; min-width: 0; }
+  .guest .pa { font-size: 2.3mm; letter-spacing: 0.4em; text-transform: uppercase; color: #dbb65f; font-weight: 500; margin-bottom: 1.4mm; }
+  .guest .gn { font-family: 'Italiana', Georgia, serif; font-size: 7mm; line-height: 1.08; color: #f7efdb; }
+  .guest a { display: inline-block; margin-top: 3.4mm; font-size: 2.6mm; letter-spacing: 0.24em; text-transform: uppercase; color: #0b1233; background: #dbb65f; text-decoration: none; padding: 2mm 4mm; font-weight: 500; }
+  .qr { flex: none; text-align: center; }
+  .qr .box { background: #f7f1e1; padding: 2.6mm; display: inline-block; border: 0.3mm solid #dbb65f; outline: 0.25mm solid rgba(219,182,95,0.5); outline-offset: 1.2mm; }
+  .qr img { display: block; width: 30mm; height: 30mm; }
+  .qr .cap { font-size: 2.3mm; line-height: 1.35; color: #bcc3dc; margin-top: 2.6mm; max-width: 40mm; }
+</style>
+</head>
+<body>
+<svg class="decor" viewBox="0 0 210 297" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#070c28"/>
+      <stop offset="0.5" stop-color="#0e1a47"/>
+      <stop offset="1" stop-color="#16295f"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3a52a8" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#3a52a8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#f4d98a" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#f4d98a" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="cut">
+      <rect x="-30" y="-30" width="60" height="60" fill="#fff"/>
+      <circle cx="9.5" cy="-4.5" r="19.5" fill="#000"/>
+    </mask>
+    <path id="spark" d="M0 -3.2 C0.3 -0.8 0.8 -0.3 3.2 0 C0.8 0.3 0.3 0.8 0 3.2 C-0.3 0.8 -0.8 0.3 -3.2 0 C-0.8 -0.3 -0.3 -0.8 0 -3.2Z" fill="#e9c872"/>
+  </defs>
+  <rect width="210" height="297" fill="url(#night)"/>
+  <circle cx="150" cy="40" r="46" fill="url(#halo)"/>
+
+  <g fill="#f4efe2"><circle cx="71.9" cy="52.5" r="0.45" opacity="0.3"/><circle cx="24.6" cy="158.4" r="0.22" opacity="0.3"/><circle cx="182.0" cy="70.0" r="0.14" opacity="0.8"/><circle cx="89.6" cy="77.2" r="0.35" opacity="0.8"/><circle cx="22.1" cy="166.5" r="0.18" opacity="0.3"/><circle cx="119.5" cy="120.1" r="0.18" opacity="0.3"/><circle cx="115.7" cy="47.6" r="0.28" opacity="0.45"/><circle cx="112.6" cy="168.0" r="0.35" opacity="0.45"/><circle cx="30.4" cy="168.1" r="0.18" opacity="0.6"/><circle cx="29.3" cy="206.8" r="0.35" opacity="0.3"/><circle cx="127.4" cy="147.5" r="0.35" opacity="0.8"/><circle cx="157.1" cy="139.0" r="0.28" opacity="0.6"/><circle cx="67.4" cy="229.5" r="0.45" opacity="0.45"/><circle cx="26.4" cy="93.6" r="0.28" opacity="0.6"/><circle cx="148.1" cy="90.2" r="0.14" opacity="0.3"/><circle cx="107.2" cy="56.4" r="0.22" opacity="0.45"/><circle cx="186.5" cy="127.0" r="0.45" opacity="0.3"/><circle cx="154.7" cy="168.6" r="0.22" opacity="0.6"/><circle cx="141.7" cy="174.5" r="0.35" opacity="0.8"/><circle cx="23.9" cy="36.7" r="0.22" opacity="0.8"/><circle cx="142.0" cy="28.9" r="0.45" opacity="0.6"/><circle cx="132.7" cy="284.1" r="0.28" opacity="0.6"/><circle cx="145.7" cy="254.9" r="0.22" opacity="0.3"/><circle cx="187.8" cy="108.8" r="0.35" opacity="0.3"/><circle cx="103.8" cy="71.0" r="0.22" opacity="0.45"/><circle cx="149.8" cy="120.4" r="0.28" opacity="0.3"/><circle cx="42.3" cy="121.5" r="0.22" opacity="0.45"/><circle cx="165.0" cy="248.6" r="0.22" opacity="0.8"/><circle cx="196.5" cy="198.7" r="0.28" opacity="0.45"/><circle cx="39.4" cy="59.5" r="0.18" opacity="0.45"/><circle cx="13.3" cy="239.6" r="0.18" opacity="0.6"/><circle cx="64.0" cy="51.1" r="0.35" opacity="0.6"/><circle cx="125.6" cy="98.6" r="0.18" opacity="0.3"/><circle cx="96.8" cy="250.5" r="0.45" opacity="0.8"/><circle cx="85.8" cy="119.4" r="0.28" opacity="0.8"/><circle cx="22.7" cy="29.5" r="0.18" opacity="0.8"/><circle cx="41.5" cy="104.5" r="0.14" opacity="0.3"/><circle cx="11.0" cy="52.6" r="0.14" opacity="0.6"/><circle cx="126.4" cy="30.3" r="0.18" opacity="0.8"/><circle cx="38.9" cy="80.4" r="0.22" opacity="0.6"/><circle cx="100.1" cy="42.7" r="0.28" opacity="0.8"/><circle cx="101.3" cy="96.8" r="0.18" opacity="0.3"/><circle cx="151.9" cy="214.6" r="0.28" opacity="0.45"/><circle cx="108.1" cy="67.4" r="0.35" opacity="0.6"/><circle cx="38.6" cy="160.4" r="0.14" opacity="0.6"/><circle cx="195.0" cy="248.4" r="0.45" opacity="0.6"/><circle cx="108.5" cy="260.8" r="0.22" opacity="0.45"/><circle cx="111.1" cy="225.2" r="0.22" opacity="0.45"/><circle cx="126.3" cy="227.8" r="0.18" opacity="0.45"/><circle cx="164.8" cy="214.5" r="0.18" opacity="0.45"/><circle cx="108.3" cy="108.8" r="0.14" opacity="0.3"/><circle cx="159.5" cy="140.9" r="0.18" opacity="0.6"/><circle cx="95.1" cy="268.7" r="0.22" opacity="0.6"/><circle cx="26.1" cy="39.1" r="0.28" opacity="0.45"/><circle cx="74.5" cy="143.7" r="0.35" opacity="0.3"/><circle cx="101.1" cy="190.6" r="0.45" opacity="0.3"/><circle cx="167.9" cy="44.0" r="0.28" opacity="0.45"/><circle cx="100.9" cy="60.1" r="0.45" opacity="0.6"/><circle cx="27.3" cy="271.2" r="0.45" opacity="0.8"/><circle cx="98.1" cy="215.4" r="0.14" opacity="0.45"/><circle cx="43.0" cy="45.9" r="0.18" opacity="0.8"/><circle cx="162.6" cy="51.2" r="0.35" opacity="0.8"/><circle cx="134.6" cy="107.4" r="0.35" opacity="0.45"/><circle cx="15.0" cy="230.8" r="0.45" opacity="0.3"/><circle cx="110.0" cy="267.7" r="0.28" opacity="0.45"/><circle cx="166.3" cy="69.0" r="0.22" opacity="0.45"/><circle cx="66.1" cy="77.1" r="0.35" opacity="0.6"/><circle cx="59.8" cy="126.2" r="0.18" opacity="0.3"/><circle cx="182.1" cy="108.3" r="0.28" opacity="0.8"/><circle cx="166.5" cy="252.5" r="0.18" opacity="0.45"/><circle cx="109.4" cy="16.1" r="0.28" opacity="0.45"/><circle cx="125.4" cy="224.4" r="0.18" opacity="0.45"/><circle cx="37.6" cy="181.3" r="0.14" opacity="0.3"/><circle cx="72.3" cy="153.5" r="0.35" opacity="0.8"/><circle cx="158.4" cy="40.2" r="0.35" opacity="0.3"/><circle cx="57.7" cy="87.2" r="0.14" opacity="0.8"/><circle cx="116.6" cy="220.0" r="0.14" opacity="0.8"/><circle cx="72.2" cy="278.7" r="0.35" opacity="0.45"/><circle cx="141.2" cy="135.4" r="0.35" opacity="0.8"/><circle cx="106.5" cy="79.1" r="0.35" opacity="0.6"/><circle cx="184.5" cy="256.5" r="0.18" opacity="0.8"/><circle cx="36.8" cy="44.4" r="0.28" opacity="0.6"/><circle cx="24.6" cy="77.2" r="0.14" opacity="0.45"/><circle cx="136.9" cy="226.6" r="0.18" opacity="0.6"/><circle cx="37.9" cy="253.8" r="0.28" opacity="0.45"/><circle cx="151.4" cy="36.9" r="0.28" opacity="0.45"/><circle cx="197.1" cy="239.9" r="0.18" opacity="0.8"/><circle cx="197.9" cy="122.0" r="0.28" opacity="0.45"/><circle cx="78.0" cy="36.4" r="0.22" opacity="0.3"/><circle cx="74.5" cy="137.1" r="0.45" opacity="0.3"/><circle cx="83.3" cy="153.3" r="0.22" opacity="0.3"/><circle cx="32.2" cy="263.6" r="0.18" opacity="0.3"/><circle cx="26.8" cy="85.8" r="0.18" opacity="0.6"/><circle cx="153.1" cy="236.4" r="0.45" opacity="0.6"/><circle cx="87.3" cy="158.6" r="0.35" opacity="0.8"/><circle cx="142.7" cy="35.6" r="0.14" opacity="0.45"/><circle cx="91.0" cy="30.9" r="0.14" opacity="0.3"/><circle cx="161.7" cy="34.0" r="0.18" opacity="0.3"/><circle cx="60.7" cy="44.5" r="0.14" opacity="0.6"/><circle cx="197.9" cy="125.9" r="0.22" opacity="0.45"/><circle cx="19.1" cy="206.1" r="0.14" opacity="0.45"/><circle cx="60.2" cy="60.8" r="0.22" opacity="0.6"/><circle cx="110.8" cy="67.6" r="0.28" opacity="0.45"/><circle cx="61.9" cy="232.0" r="0.22" opacity="0.3"/><circle cx="13.9" cy="212.6" r="0.35" opacity="0.45"/><circle cx="107.7" cy="78.6" r="0.28" opacity="0.3"/><circle cx="134.8" cy="189.8" r="0.45" opacity="0.8"/><circle cx="113.6" cy="255.4" r="0.35" opacity="0.6"/><circle cx="140.3" cy="281.2" r="0.22" opacity="0.45"/><circle cx="167.5" cy="205.3" r="0.45" opacity="0.45"/><circle cx="87.1" cy="106.6" r="0.14" opacity="0.45"/><circle cx="13.7" cy="183.0" r="0.22" opacity="0.8"/><circle cx="41.7" cy="34.2" r="0.28" opacity="0.6"/><circle cx="123.6" cy="201.5" r="0.14" opacity="0.8"/><circle cx="45.8" cy="85.0" r="0.14" opacity="0.6"/><circle cx="79.5" cy="101.5" r="0.35" opacity="0.6"/><circle cx="57.0" cy="276.6" r="0.22" opacity="0.45"/><circle cx="78.0" cy="11.3" r="0.28" opacity="0.3"/><circle cx="100.2" cy="149.3" r="0.18" opacity="0.45"/><circle cx="105.9" cy="12.4" r="0.22" opacity="0.3"/><circle cx="38.0" cy="172.4" r="0.28" opacity="0.3"/><circle cx="67.3" cy="184.2" r="0.14" opacity="0.45"/><circle cx="134.6" cy="207.9" r="0.35" opacity="0.8"/><circle cx="154.7" cy="209.2" r="0.28" opacity="0.45"/><circle cx="64.4" cy="181.1" r="0.18" opacity="0.3"/><circle cx="166.1" cy="207.6" r="0.35" opacity="0.8"/><circle cx="149.0" cy="234.4" r="0.18" opacity="0.3"/><circle cx="166.4" cy="171.6" r="0.45" opacity="0.45"/><circle cx="27.0" cy="22.5" r="0.45" opacity="0.6"/><circle cx="191.4" cy="114.6" r="0.28" opacity="0.3"/><circle cx="129.0" cy="183.2" r="0.45" opacity="0.45"/><circle cx="103.0" cy="11.9" r="0.14" opacity="0.3"/><circle cx="134.9" cy="29.2" r="0.45" opacity="0.8"/><circle cx="58.4" cy="31.5" r="0.22" opacity="0.45"/><circle cx="148.1" cy="67.4" r="0.45" opacity="0.8"/><circle cx="103.9" cy="116.2" r="0.28" opacity="0.6"/><circle cx="155.2" cy="180.7" r="0.45" opacity="0.45"/><circle cx="25.6" cy="51.5" r="0.22" opacity="0.6"/><circle cx="127.8" cy="47.7" r="0.28" opacity="0.3"/><circle cx="102.3" cy="278.4" r="0.14" opacity="0.45"/><circle cx="138.0" cy="91.0" r="0.35" opacity="0.6"/><circle cx="98.4" cy="139.2" r="0.14" opacity="0.45"/><circle cx="69.6" cy="34.6" r="0.28" opacity="0.3"/><circle cx="65.4" cy="32.0" r="0.35" opacity="0.8"/><circle cx="197.9" cy="117.4" r="0.18" opacity="0.3"/><circle cx="120.3" cy="50.0" r="0.35" opacity="0.6"/><circle cx="190.1" cy="47.5" r="0.45" opacity="0.6"/><circle cx="177.7" cy="204.4" r="0.18" opacity="0.8"/><circle cx="179.8" cy="144.7" r="0.14" opacity="0.45"/><circle cx="11.7" cy="146.2" r="0.28" opacity="0.8"/></g>
+  <use href="#spark" transform="translate(17 140) scale(1.2)"/><use href="#spark" transform="translate(194 128) scale(1.0)"/><use href="#spark" transform="translate(17 205) scale(0.9)"/><use href="#spark" transform="translate(194 196) scale(1.3)"/><use href="#spark" transform="translate(194 262) scale(0.9)"/><use href="#spark" transform="translate(17 262) scale(1.1)"/><use href="#spark" transform="translate(122 30) scale(0.8)"/>
+
+  <!-- moldura -->
+  <rect x="8" y="8" width="194" height="281" fill="none" stroke="#dbb65f" stroke-width="0.25" opacity="0.75"/>
+  <rect x="10.5" y="10.5" width="189" height="276" fill="none" stroke="#dbb65f" stroke-width="0.12" opacity="0.45"/>
+
+  <!-- lua -->
+  <g transform="translate(152 40)">
+    <circle r="29" fill="none" stroke="#dbb65f" stroke-width="0.15" stroke-dasharray="0.6 1.4" opacity="0.7"/>
+    <circle r="25" fill="url(#glow)" opacity="0.35"/>
+    <circle r="22" fill="#e4c06a" mask="url(#cut)"/>
+    <g fill="#f4efe2"><circle cx="-8" cy="-14" r="0.5"/><circle cx="-20" cy="6" r="0.4"/></g>
+    <use href="#spark" transform="translate(12 -6) scale(1.5)"/>
+  </g>
+
+  <!-- constelacao -->
+  <g stroke="#dbb65f" stroke-width="0.22" fill="none" opacity="0.85" stroke-linecap="round">
+    <polyline points="22,56 38,38 58,46 74,28 100,38"/>
+    <line x1="58" y1="46" x2="66" y2="64"/>
+    <line x1="38" y1="38" x2="30" y2="24"/>
+    <line x1="74" y1="28" x2="86" y2="22"/>
+  </g>
+  <g fill="#f7efdb">
+    <circle cx="22" cy="56" r="1"/><circle cx="38" cy="38" r="1.4"/><circle cx="58" cy="46" r="1.2"/>
+    <circle cx="74" cy="28" r="1.7"/><circle cx="100" cy="38" r="1"/><circle cx="66" cy="64" r="0.9"/>
+    <circle cx="30" cy="24" r="0.8"/><circle cx="86" cy="22" r="0.8"/>
+  </g>
+  <g fill="url(#glow)">
+    <circle cx="74" cy="28" r="4.5"/><circle cx="38" cy="38" r="3.6"/><circle cx="58" cy="46" r="3.2"/>
+  </g>
+</svg>
+
+<div class="eyebrow">Convite de casamento</div>
+
+<div class="content">
+  <div class="names">
+    {{coupleName1}}
+    <span class="amp">e</span>
+    {{coupleName2}}
+  </div>
+
+  <div class="date">
+    <div class="n">{{dayNumber}}</div>
+    <div class="vr"></div>
+    <div class="t">{{dayOfWeek}}<br>{{monthName}} {{year}}</div>
+  </div>
+
+  <div class="events">
+    <div class="row">
+      <div><div class="h">Cerimónia</div><div class="tm">{{ceremonyTime}}</div></div>
+      <div>
+        <div class="v">{{ceremonyVenue}}</div>
+        {{#if ceremonyAddress}}<div class="a">{{ceremonyAddress}}</div>{{/if}}
+      </div>
+    </div>
+    <div class="row">
+      <div><div class="h">Receção</div><div class="tm">{{receptionTime}}</div></div>
+      <div>
+        <div class="v">{{receptionVenue}}</div>
+        {{#if receptionAddress}}<div class="a">{{receptionAddress}}</div>{{/if}}
+      </div>
+    </div>
+  </div>
+
+  {{#if dressCode}}<div class="dress"><b>Traje</b>{{dressCode}}</div>{{/if}}
+
+  {{#if customMessage}}<div class="msg">{{customMessage}}</div>{{/if}}
+
+  <div class="parents">
+    <div class="ph">Com a bênção dos pais</div>
+    <div class="pg">
+      <div>{{parent1Name1}}<br>{{parent1Name2}}</div>
+      <div>{{parent2Name1}}<br>{{parent2Name2}}</div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="guest">
+      <div class="pa">Para</div>
+      <div class="gn">{{guestName}}</div>
+      <a href="{{rsvpUrl}}">Confirmar presença</a>
+    </div>
+    <div class="qr">
+      <div class="box"><img src="{{qrcodeDataUrl}}" alt="QR Code do convite"></div>
+      <div class="cap">Apresente este QR Code à entrada</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,26 +1,19 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '@shared/infrastructure/database/prisma.service';
-
-export interface CreateTableDto {
-  weddingId: string;
-  name: string;
-  capacity?: number;
-  shape?: 'round' | 'rectangular' | 'square';
-}
-
-export interface UpdateTableDto {
-  name?: string;
-  capacity?: number;
-  shape?: string;
-  positionX?: number;
-  positionY?: number;
-}
+import { AccessService } from '@shared/infrastructure/access/access.service';
+import { CurrentUserData } from '@modules/auth/infrastructure/decorators/current-user.decorator';
+import { CreateTableDto, UpdateTableDto } from '../dtos/seating.dto';
 
 @Injectable()
 export class SeatingService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly access: AccessService,
+  ) {}
 
-  async createTable(dto: CreateTableDto) {
+  async createTable(user: CurrentUserData, dto: CreateTableDto) {
+    await this.access.assertWeddingAccess(user, dto.weddingId);
+
     return this.prisma.table.create({
       data: {
         weddingId: dto.weddingId,
@@ -31,7 +24,9 @@ export class SeatingService {
     });
   }
 
-  async findTablesByWedding(weddingId: string) {
+  async findTablesByWedding(user: CurrentUserData, weddingId: string) {
+    await this.access.assertWeddingAccess(user, weddingId);
+
     return this.prisma.table.findMany({
       where: { weddingId },
       include: {
@@ -41,38 +36,55 @@ export class SeatingService {
     });
   }
 
-  async updateTable(id: string, dto: UpdateTableDto) {
+  async updateTable(user: CurrentUserData, id: string, dto: UpdateTableDto) {
+    await this.access.assertTableAccess(user, id);
+
     return this.prisma.table.update({
       where: { id },
       data: dto,
     });
   }
 
-  async deleteTable(id: string) {
+  async deleteTable(user: CurrentUserData, id: string) {
+    await this.access.assertTableAccess(user, id);
+
     // First, unassign all guests from this table
     await this.prisma.guest.updateMany({
       where: { tableId: id },
       data: { tableId: null },
     });
-    
+
     return this.prisma.table.delete({ where: { id } });
   }
 
-  async assignGuestToTable(guestId: string, tableId: string) {
+  async assignGuestToTable(user: CurrentUserData, guestId: string, tableId: string) {
+    const [guest, table] = await Promise.all([
+      this.access.assertGuestAccess(user, guestId),
+      this.access.assertTableAccess(user, tableId),
+    ]);
+
+    if (guest.weddingId !== table.weddingId) {
+      throw new BadRequestException('Convidado e mesa pertencem a casamentos diferentes');
+    }
+
     return this.prisma.guest.update({
       where: { id: guestId },
       data: { tableId },
     });
   }
 
-  async unassignGuestFromTable(guestId: string) {
+  async unassignGuestFromTable(user: CurrentUserData, guestId: string) {
+    await this.access.assertGuestAccess(user, guestId);
+
     return this.prisma.guest.update({
       where: { id: guestId },
       data: { tableId: null },
     });
   }
 
-  async autoSuggestSeating(weddingId: string) {
+  async autoSuggestSeating(user: CurrentUserData, weddingId: string) {
+    await this.access.assertWeddingAccess(user, weddingId);
+
     // Simple auto-suggestion: group by familyGroup
     const guests = await this.prisma.guest.findMany({
       where: { weddingId, rsvpStatus: 'ACCEPTED' },
@@ -96,4 +108,3 @@ export class SeatingService {
     return suggestions;
   }
 }
-

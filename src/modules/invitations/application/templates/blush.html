@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<title>Convite Blush</title>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 0; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 210mm; height: 297mm; overflow: hidden; }
+  body {
+    position: relative;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    background: #f9e4e0;
+    color: #5a1a2d;
+    font-family: 'Lora', Georgia, 'Times New Roman', serif;
+    overflow-wrap: anywhere;
+  }
+  .decor { position: absolute; left: 0; top: 0; width: 210mm; height: 297mm; }
+  .script { font-family: 'Great Vibes', 'Brush Script MT', cursive; font-weight: 400; }
+
+  .eyebrow { position: absolute; top: 16mm; left: 0; right: 0; text-align: center; font-size: 2.5mm; letter-spacing: 0.42em; text-transform: uppercase; color: #8d3a50; padding-left: 0.42em; font-weight: 500; }
+
+  .content { position: absolute; left: 30mm; right: 30mm; top: 58mm; bottom: 18mm; gap: 3.5mm; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; }
+
+  .names { font-family: 'Great Vibes', 'Brush Script MT', cursive; font-size: 15.5mm; line-height: 0.95; color: #6b1d33; }
+  .names .amp { display: block; font-family: 'Lora', Georgia, serif; font-style: italic; font-size: 6mm; color: #cf7a8d; line-height: 1; margin: 2.2mm 0 2.5mm; }
+
+  .band { width: 100%; background: #6b1d33; color: #fbe9e5; display: flex; align-items: center; justify-content: space-between; padding: 2.6mm 8mm; }
+  .band .t { font-size: 2.8mm; letter-spacing: 0.36em; text-transform: uppercase; font-weight: 500; }
+  .band .n { font-size: 9.5mm; line-height: 1; font-weight: 400; letter-spacing: 0.02em; }
+  .band .dot { width: 1.2mm; height: 1.2mm; background: #e49aa9; transform: rotate(45deg); flex: none; }
+
+  .events { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12mm; width: 100%; }
+  .ev { border-top: 0.3mm solid #6b1d33; padding-top: 2.2mm; }
+  .ev .h { font-family: 'Great Vibes', cursive; font-size: 7.5mm; line-height: 1.05; color: #b4455f; }
+  .ev .tm { font-size: 5.2mm; font-weight: 600; color: #6b1d33; letter-spacing: 0.04em; margin: 0.6mm 0 1.4mm; }
+  .ev .v { font-size: 3.1mm; line-height: 1.38; font-weight: 500; color: #4d1527; }
+  .ev .a { font-size: 2.8mm; line-height: 1.4; font-style: italic; color: #7a3a4c; margin-top: 1mm; }
+
+  .dress { font-size: 3.1mm; line-height: 1.4; color: #4d1527; max-width: 125mm; }
+  .dress i { color: #b4455f; font-size: 3.1mm; margin-right: 1.5mm; }
+
+  .msg { font-size: 3.2mm; line-height: 1.45; font-style: italic; color: #5a1a2d; max-width: 118mm; }
+
+  .parents { width: 100%; text-align: center; }
+  .parents .ph { font-family: 'Great Vibes', cursive; font-size: 6.5mm; color: #b4455f; line-height: 1; margin-bottom: 1.5mm; }
+  .parents .pg { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12mm; font-size: 3mm; line-height: 1.5; color: #4d1527; }
+
+  .foot { width: 118mm; align-self: flex-start; display: flex; align-items: center; gap: 7mm; text-align: left; }
+  .qr { flex: none; text-align: center; }
+  .qr .box { background: #fffaf7; padding: 2.5mm; border: 0.3mm solid #6b1d33; display: inline-block; }
+  .qr img { display: block; width: 32mm; height: 32mm; }
+  .qr .cap { font-size: 2.3mm; line-height: 1.3; color: #7a3a4c; margin-top: 1.8mm; max-width: 38mm; font-style: italic; }
+  .guest { flex: 1; min-width: 0; }
+  .guest .pa { font-size: 2.3mm; letter-spacing: 0.4em; text-transform: uppercase; color: #b4455f; font-weight: 500; margin-bottom: 0.8mm; }
+  .guest .gn { font-family: 'Great Vibes', cursive; font-size: 7.8mm; line-height: 1.02; color: #6b1d33; }
+  .guest a { display: inline-block; margin-top: 2.6mm; font-size: 2.6mm; letter-spacing: 0.22em; text-transform: uppercase; color: #6b1d33; text-decoration: none; border: 0.3mm solid #6b1d33; padding: 1.8mm 3.4mm; font-weight: 500; }
+</style>
+</head>
+<body>
+<svg class="decor" viewBox="0 0 210 297" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.75">
+      <stop offset="0" stop-color="#fff5f1"/>
+      <stop offset="0.6" stop-color="#fae8e4"/>
+      <stop offset="1" stop-color="#f5d4d1"/>
+    </radialGradient>
+    <path id="petal" d="M0 0 C-9 -5 -11.5 -19 0 -24 C11.5 -19 9 -5 0 0Z"/>
+    <path id="leaf" d="M0 0 C6 -4.5 15 -4.5 24 0 C15 4.5 6 4.5 0 0Z"/>
+    <g id="peony" stroke="#a8445d" stroke-width="0.22" stroke-linejoin="round"><g fill="#f6cdd2"><use href="#petal" transform="rotate(0.0) scale(1)"/><use href="#petal" transform="rotate(40.0) scale(1)"/><use href="#petal" transform="rotate(80.0) scale(1)"/><use href="#petal" transform="rotate(120.0) scale(1)"/><use href="#petal" transform="rotate(160.0) scale(1)"/><use href="#petal" transform="rotate(200.0) scale(1)"/><use href="#petal" transform="rotate(240.0) scale(1)"/><use href="#petal" transform="rotate(280.0) scale(1)"/><use href="#petal" transform="rotate(320.0) scale(1)"/></g><g fill="#eea9b5"><use href="#petal" transform="rotate(20.0) scale(0.84)"/><use href="#petal" transform="rotate(65.0) scale(0.84)"/><use href="#petal" transform="rotate(110.0) scale(0.84)"/><use href="#petal" transform="rotate(155.0) scale(0.84)"/><use href="#petal" transform="rotate(200.0) scale(0.84)"/><use href="#petal" transform="rotate(245.0) scale(0.84)"/><use href="#petal" transform="rotate(290.0) scale(0.84)"/><use href="#petal" transform="rotate(335.0) scale(0.84)"/></g><g fill="#dd7f94"><use href="#petal" transform="rotate(8.0) scale(0.66)"/><use href="#petal" transform="rotate(59.4) scale(0.66)"/><use href="#petal" transform="rotate(110.9) scale(0.66)"/><use href="#petal" transform="rotate(162.3) scale(0.66)"/><use href="#petal" transform="rotate(213.7) scale(0.66)"/><use href="#petal" transform="rotate(265.1) scale(0.66)"/><use href="#petal" transform="rotate(316.6) scale(0.66)"/></g><g fill="#b9435f"><use href="#petal" transform="rotate(30.0) scale(0.46)"/><use href="#petal" transform="rotate(90.0) scale(0.46)"/><use href="#petal" transform="rotate(150.0) scale(0.46)"/><use href="#petal" transform="rotate(210.0) scale(0.46)"/><use href="#petal" transform="rotate(270.0) scale(0.46)"/><use href="#petal" transform="rotate(330.0) scale(0.46)"/></g><g fill="#8d2640"><use href="#petal" transform="rotate(12.0) scale(0.26)"/><use href="#petal" transform="rotate(84.0) scale(0.26)"/><use href="#petal" transform="rotate(156.0) scale(0.26)"/><use href="#petal" transform="rotate(228.0) scale(0.26)"/><use href="#petal" transform="rotate(300.0) scale(0.26)"/></g><circle r="1.6" fill="#5c1429" stroke="none"/></g>
+    <g id="bud">
+      <g stroke="#a8445d" stroke-width="0.2" fill="#e99aaa">
+        <use href="#petal" transform="rotate(-24) scale(0.34)"/><use href="#petal" transform="rotate(24) scale(0.34)"/>
+        <use href="#petal" fill="#cf6a82" transform="scale(0.38)"/>
+      </g>
+    </g>
+  </defs>
+  <rect width="210" height="297" fill="url(#glow)"/>
+
+  <!-- moldura -->
+  <rect x="8" y="8" width="194" height="281" fill="none" stroke="#6b1d33" stroke-width="0.35"/>
+  <rect x="10.2" y="10.2" width="189.6" height="276.6" fill="none" stroke="#c9707f" stroke-width="0.15"/>
+
+  <!-- ramo superior esquerdo -->
+  <g>
+    <use href="#leaf" fill="#8e3f53" transform="translate(34 34) rotate(18) translate(10 0) scale(1.05)"/>
+    <use href="#leaf" fill="#b8697b" transform="translate(34 34) rotate(62) translate(12 0) scale(0.9)"/>
+    <use href="#leaf" fill="#8e3f53" transform="translate(34 34) rotate(104) translate(12 0) scale(0.8)"/>
+    <use href="#leaf" fill="#b8697b" transform="translate(34 34) rotate(-26) translate(12 0) scale(0.55)"/>
+    <use href="#peony" transform="translate(34 34) scale(1.0) rotate(8)"/>
+    <use href="#peony" transform="translate(70 24) scale(0.5) rotate(40)"/>
+    <use href="#bud" transform="translate(21 71) rotate(168) scale(0.9)"/>
+    <g stroke="#8e3f53" stroke-width="0.3" fill="none" stroke-linecap="round">
+      <path d="M41 48 C48 56 50 62 50 70"/><path d="M58 30 C66 34 70 36 76 44"/>
+    </g>
+  </g>
+
+  <!-- ramo inferior direito -->
+  <g>
+    <use href="#leaf" fill="#8e3f53" transform="translate(178 266) rotate(198) translate(9 0) scale(0.95)"/>
+    <use href="#leaf" fill="#b8697b" transform="translate(178 266) rotate(240) translate(10 0) scale(0.8)"/>
+    <use href="#leaf" fill="#8e3f53" transform="translate(178 266) rotate(150) translate(10 0) scale(0.7)"/>
+    <use href="#peony" transform="translate(178 266) scale(0.78) rotate(-14)"/>
+    <use href="#peony" transform="translate(152 279) scale(0.42) rotate(70)"/>
+    <use href="#bud" transform="translate(190 236) rotate(-10) scale(0.8)"/>
+  </g>
+</svg>
+
+<div class="eyebrow">Convite de casamento</div>
+
+<div class="content">
+  <div class="names">
+    {{coupleName1}}
+    <span class="amp">e</span>
+    {{coupleName2}}
+  </div>
+
+  <div class="band">
+    <span class="t">{{dayOfWeek}}</span><span class="dot"></span>
+    <span class="n">{{dayNumber}}</span><span class="dot"></span>
+    <span class="t">{{monthName}}</span><span class="dot"></span>
+    <span class="t">{{year}}</span>
+  </div>
+
+  <div class="events">
+    <div class="ev">
+      <div class="h">Cerimónia</div>
+      <div class="tm">{{ceremonyTime}}</div>
+      <div class="v">{{ceremonyVenue}}</div>
+      {{#if ceremonyAddress}}<div class="a">{{ceremonyAddress}}</div>{{/if}}
+    </div>
+    <div class="ev">
+      <div class="h">Receção</div>
+      <div class="tm">{{receptionTime}}</div>
+      <div class="v">{{receptionVenue}}</div>
+      {{#if receptionAddress}}<div class="a">{{receptionAddress}}</div>{{/if}}
+    </div>
+  </div>
+
+  {{#if dressCode}}<div class="dress"><i>Traje:</i>{{dressCode}}</div>{{/if}}
+
+  {{#if customMessage}}<div class="msg">{{customMessage}}</div>{{/if}}
+
+  <div class="parents">
+    <div class="ph">Com a bênção dos pais</div>
+    <div class="pg">
+      <div>{{parent1Name1}}<br>{{parent1Name2}}</div>
+      <div>{{parent2Name1}}<br>{{parent2Name2}}</div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="qr">
+      <div class="box"><img src="{{qrcodeDataUrl}}" alt="QR Code do convite"></div>
+      <div class="cap">Apresente este QR Code à entrada</div>
+    </div>
+    <div class="guest">
+      <div class="pa">Para</div>
+      <div class="gn">{{guestName}}</div>
+      <a href="{{rsvpUrl}}">Confirmar presença</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

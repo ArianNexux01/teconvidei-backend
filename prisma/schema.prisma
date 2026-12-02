@@ -1,5 +1,7 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  // "native" para desenvolver na máquina local; o segundo é o sistema da imagem Docker (Debian, OpenSSL 3)
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
 }
 
 datasource db {
@@ -33,6 +35,7 @@ model User {
   guestProfile  Guest?
   bridalParty   BridalPartyMember?
   vendorProfile VendorProfile?
+  payments      Payment[]
 
   @@map("users")
 }
@@ -54,6 +57,12 @@ model Wedding {
   ceremonyTime  String?
   receptionTime String?
   status        WeddingStatus @default(PLANNING)
+  eventType     EventType     @default(WEDDING)
+
+  // Plano (passe por evento). null = plano gratuito
+  planId          String?
+  plan            Plan?     @relation(fields: [planId], references: [id])
+  planActivatedAt DateTime?
 
   // Simple venue fields
   venueName    String?
@@ -68,6 +77,13 @@ model Wedding {
   templateTheme     String  @default("romantic") // romantic, modern, rustic
   customMessage     String?
   
+  // Código que o casal dá ao protocolo para abrir a validação de entrada (sem conta)
+  checkInCode String? @unique
+
+  // Galeria colaborativa: os convidados podem enviar fotos? As fotos ficam visíveis sem moderação?
+  galleryUploadsOpen Boolean @default(true)
+  galleryAutoApprove Boolean @default(false)
+
   // Invitation PDF template
   invitationTemplate String  @default("romantic") // romantic, elegant, modern, minimalist, floral
   
@@ -110,6 +126,7 @@ model Wedding {
   tasks         Task[]
   photos        Photo[]
   vendorReviews VendorReview[]
+  payments      Payment[]
 
   @@index([ownerId])
   @@map("weddings")
@@ -169,6 +186,8 @@ model Guest {
 
   // QR Code / Invitation Token
   invitationToken String?  @unique
+  // Código curto do convidado (ex.: K7M-29X), enviado por email e SMS; na porta basta ditá-lo ao protocolo
+  inviteCode      String?
   invitationSentAt DateTime?
   invitationValidatedAt DateTime?
   validatedBy String? // Nome de quem validou o QR Code
@@ -179,6 +198,7 @@ model Guest {
   @@index([weddingId])
   @@index([email])
   @@index([invitationToken])
+  @@unique([weddingId, inviteCode])
   @@map("guests")
 }
 
@@ -186,6 +206,7 @@ model Guest {
 
 enum InvitationStatus {
   DRAFT
+  SENDING
   SENT
   DELIVERED
   OPENED
@@ -217,6 +238,13 @@ model Invitation {
 
   sentVia   String? // email, sms, whatsapp
   messageId String? // external provider message ID
+
+  // Progresso do último envio (corre em segundo plano)
+  sendTotal   Int     @default(0)
+  sendSent    Int     @default(0)
+  sendFailed  Int     @default(0)
+  sendSkipped Int     @default(0)
+  sendError   String?
 
   guests Guest[] @relation("InvitationGuests")
 
@@ -744,4 +772,76 @@ model InvitationTemplate {
   @@index([isActive])
   @@index([category])
   @@map("invitation_templates")
+}
+
+// ==================== BILLING MODULE ====================
+
+enum EventType {
+  WEDDING
+  BIRTHDAY
+  CORPORATE
+  OTHER
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+  EXPIRED
+}
+
+// Passe por evento. Valores em Kwanzas (AOA), inteiros. null nos limites = ilimitado.
+model Plan {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  description String?
+  priceKz     Int      @default(0)
+  maxGuests   Int?
+  maxPhotos   Int?
+  features    String[]
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  weddings Wedding[]
+  payments Payment[]
+
+  @@map("plans")
+}
+
+// Pagamento de um plano via Eterim Pays (Multicaixa Express / Referência)
+model Payment {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  weddingId String?
+  wedding   Wedding? @relation(fields: [weddingId], references: [id], onDelete: SetNull)
+  planId    String
+  plan      Plan     @relation(fields: [planId], references: [id])
+
+  provider      String        @default("eterim")
+  transactionId String        @unique
+  method        String
+  status        PaymentStatus @default(PENDING)
+  amountKz      Int
+  description   String
+
+  paymentUrl      String?
+  referenceEntity String?
+  referenceNumber String?
+  customerPhone   String
+
+  simulated Boolean   @default(false)
+  expiresAt DateTime?
+  paidAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([weddingId])
+  @@index([status])
+  @@map("payments")
 }

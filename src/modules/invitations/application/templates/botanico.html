@@ -1,97 +1,62 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-PT">
 <head>
   <meta charset="UTF-8">
   <title>Convite Botânico</title>
   <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;600&family=Satisfy&display=swap" rel="stylesheet">
-  
+
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+    @page { size: A4; margin: 0; }
+    * { margin: 0; padding: 0; box-sizing: border-box; overflow-wrap: anywhere; }
+    html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
     body {
       width: 210mm;
       height: 297mm;
+      margin: 0;
+      overflow: hidden;
       background: linear-gradient(180deg, #e8f5e9 0%, #f1f8e9 50%, #fff9c4 100%);
-      font-family: 'Quicksand', sans-serif;
+      font-family: 'Quicksand', Arial, sans-serif;
       color: #2e7d32;
       position: relative;
-      overflow: hidden;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;
     }
 
-    /* Folhas decorativas */
-    .leaf-bg {
-      position: absolute;
-      opacity: 0.08;
-    }
-
-    .leaf-1 {
-      top: 50px;
-      left: 30px;
-      width: 200px;
-      height: 250px;
-      background: radial-gradient(ellipse at center, #388e3c 0%, transparent 70%);
-      border-radius: 50% 50% 50% 0%;
-      transform: rotate(-30deg);
-    }
-
-    .leaf-2 {
-      top: 100px;
-      right: 50px;
-      width: 180px;
-      height: 220px;
-      background: radial-gradient(ellipse at center, #66bb6a 0%, transparent 70%);
-      border-radius: 50% 0% 50% 50%;
-      transform: rotate(20deg);
-    }
-
-    .leaf-3 {
-      bottom: 80px;
-      left: 60px;
-      width: 160px;
-      height: 200px;
-      background: radial-gradient(ellipse at center, #4caf50 0%, transparent 70%);
-      border-radius: 50% 50% 0% 50%;
-      transform: rotate(45deg);
-    }
-
-    .leaf-4 {
-      bottom: 100px;
-      right: 40px;
-      width: 190px;
-      height: 240px;
-      background: radial-gradient(ellipse at center, #81c784 0%, transparent 70%);
-      border-radius: 0% 50% 50% 50%;
-      transform: rotate(-20deg);
-    }
+    .leaf-bg { position: absolute; opacity: 0.08; }
+    .leaf-1 { top: 50px; left: 30px; width: 200px; height: 250px; background: radial-gradient(ellipse at center, #388e3c 0%, transparent 70%); border-radius: 50% 50% 50% 0%; transform: rotate(-30deg); }
+    .leaf-2 { top: 100px; right: 50px; width: 180px; height: 220px; background: radial-gradient(ellipse at center, #66bb6a 0%, transparent 70%); border-radius: 50% 0% 50% 50%; transform: rotate(20deg); }
+    .leaf-3 { bottom: 80px; left: 60px; width: 160px; height: 200px; background: radial-gradient(ellipse at center, #4caf50 0%, transparent 70%); border-radius: 50% 50% 0% 50%; transform: rotate(45deg); }
+    .leaf-4 { bottom: 100px; right: 40px; width: 190px; height: 240px; background: radial-gradient(ellipse at center, #81c784 0%, transparent 70%); border-radius: 0% 50% 50% 50%; transform: rotate(-20deg); }
 
     .page {
       width: 100%;
       height: 100%;
-      padding: 60px;
+      padding: 40px 60px;
       display: flex;
       align-items: center;
       justify-content: center;
+      overflow: hidden;
     }
 
     .invitation-card {
-      max-width: 650px;
+      width: 650px;
+      max-width: 100%;
       background: rgba(255, 255, 255, 0.95);
-      padding: 70px 60px;
+      padding: 38px 50px 30px;
       border-radius: 20px;
       box-shadow: 0 20px 60px rgba(46, 125, 50, 0.15);
       text-align: center;
       position: relative;
     }
 
-    /* Guirlanda no topo */
     .garland-top {
       position: absolute;
-      top: -30px;
+      top: -22px;
       left: 50%;
       transform: translateX(-50%);
       width: 300px;
-      height: 60px;
-      background: 
+      height: 44px;
+      background:
         radial-gradient(circle at 20% 50%, #66bb6a 10px, transparent 11px),
         radial-gradient(circle at 40% 30%, #81c784 12px, transparent 13px),
         radial-gradient(circle at 50% 70%, #4caf50 11px, transparent 12px),
@@ -100,135 +65,97 @@
       opacity: 0.6;
     }
 
-    .opening-botanical {
-      font-size: 13px;
-      font-weight: 600;
-      letter-spacing: 3px;
-      text-transform: uppercase;
-      color: #388e3c;
-      margin-bottom: 30px;
-    }
+    .opening-botanical { font-size: 13px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: #388e3c; margin-bottom: 6px; }
+    .guest { font-size: 14px; color: #4caf50; }
+    .guest strong { font-weight: 600; color: #388e3c; }
 
     .botanical-divider {
       width: 100px;
       height: 2px;
       background: linear-gradient(90deg, transparent, #66bb6a, transparent);
-      margin: 25px auto;
+      margin: 14px auto;
       position: relative;
     }
-
     .botanical-divider::before,
     .botanical-divider::after {
-      content: '🌿';
+      content: '';
       position: absolute;
-      font-size: 16px;
+      top: -5px;
+      width: 16px;
+      height: 9px;
+      background: #66bb6a;
+      border-radius: 0 100% 0 100%;
     }
-
-    .botanical-divider::before {
-      left: -25px;
-      top: -9px;
-    }
-
-    .botanical-divider::after {
-      right: -25px;
-      top: -9px;
-    }
+    .botanical-divider::before { left: -28px; transform: rotate(-20deg); }
+    .botanical-divider::after { right: -28px; transform: scaleX(-1) rotate(-20deg); }
 
     .couple-names-botanical {
       font-family: 'Satisfy', cursive;
-      font-size: 64px;
+      font-size: clamp(34px, 6vw, 50px);
       color: #2e7d32;
-      margin: 30px 0;
-      line-height: 1.4;
+      margin: 10px 0;
+      line-height: 1.25;
     }
-
-    .and-botanical {
-      font-size: 40px;
-      margin: 0 15px;
-    }
+    .and-botanical { font-size: 0.6em; margin: 0 12px; }
 
     .date-botanical {
-      margin: 40px 0;
-      padding: 30px;
+      margin: 14px 0;
+      padding: 14px;
       background: linear-gradient(135deg, rgba(129, 199, 132, 0.1) 0%, rgba(102, 187, 106, 0.1) 100%);
       border-radius: 15px;
       border: 2px solid rgba(56, 142, 60, 0.2);
     }
+    .date-text-botanical { font-size: 15px; font-weight: 600; letter-spacing: 2px; color: #388e3c; }
+    .date-number-botanical { font-size: 52px; font-weight: 300; color: #2e7d32; margin: 4px 0; line-height: 1.1; }
 
-    .date-text-botanical {
-      font-size: 16px;
-      font-weight: 600;
-      letter-spacing: 2px;
-      color: #388e3c;
-    }
-
-    .date-number-botanical {
-      font-size: 70px;
-      font-weight: 300;
-      color: #2e7d32;
-      margin: 10px 0;
-    }
-
-    .venue-botanical {
-      margin: 35px 0;
-      font-size: 15px;
-      line-height: 1.9;
-      color: #4caf50;
-    }
-
+    .venues { display: flex; gap: 26px; margin: 14px 0; font-size: 14px; line-height: 1.5; color: #4caf50; }
+    .venue-botanical { flex: 1; min-width: 0; }
     .venue-title-botanical {
-      font-size: 13px;
-      font-weight: 600;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      color: #2e7d32;
-      margin: 25px 0 10px;
+      font-size: 13px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase;
+      color: #2e7d32; margin: 0 0 6px;
     }
+    .venue-title-botanical::before {
+      content: '';
+      display: inline-block;
+      width: 9px; height: 9px;
+      margin-right: 8px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff59d 0 25%, #f48fb1 30%);
+      box-shadow: 0 0 0 1px #f8bbd0;
+      vertical-align: 0;
+    }
+
+    .dress { margin: 8px 0; font-size: 13px; color: #4caf50; }
+    .dress strong { font-size: 12px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: #2e7d32; }
 
     .message-botanical {
-      margin: 35px 0;
-      padding: 25px;
+      margin: 12px 0;
+      padding: 12px 20px;
       background: rgba(200, 230, 201, 0.3);
       border-radius: 12px;
       font-style: italic;
-      font-size: 14px;
-      line-height: 1.8;
+      font-size: 13px;
+      line-height: 1.5;
       color: #388e3c;
     }
 
     .qr-botanical {
-      margin-top: 40px;
-      padding-top: 30px;
+      margin-top: 14px;
+      padding-top: 16px;
       border-top: 2px solid rgba(56, 142, 60, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 26px;
     }
-
-    .qr-box-botanical {
-      display: inline-block;
-      padding: 15px;
-      background: white;
-      border-radius: 12px;
-      border: 2px solid #66bb6a;
-      box-shadow: 0 4px 12px rgba(46, 125, 50, 0.1);
-    }
-
-    .qr-box-botanical img {
-      width: 100px;
-      height: 100px;
-      display: block;
-    }
-
-    .qr-label-botanical {
-      margin-top: 15px;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      color: #388e3c;
-    }
+    .qr-box-botanical { flex: none; padding: 10px; background: white; border-radius: 12px; border: 2px solid #66bb6a; box-shadow: 0 4px 12px rgba(46, 125, 50, 0.1); }
+    .qr-box-botanical img { width: 32mm; height: 32mm; display: block; }
+    .qr-side { text-align: left; max-width: 250px; }
+    .qr-label-botanical { font-size: 11px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: #388e3c; line-height: 1.5; margin-bottom: 8px; }
+    .rsvp a { font-size: 13px; color: #2e7d32; text-decoration: underline; }
   </style>
 </head>
 <body>
-  <!-- Folhas de fundo -->
   <div class="leaf-bg leaf-1"></div>
   <div class="leaf-bg leaf-2"></div>
   <div class="leaf-bg leaf-3"></div>
@@ -239,11 +166,12 @@
       <div class="garland-top"></div>
 
       <div class="opening-botanical">Juntos para sempre</div>
+      <div class="guest"><strong>Para:</strong> {{guestName}}</div>
 
       <div class="botanical-divider"></div>
 
       <div class="couple-names-botanical">
-        {{coupleName1}} <span class="and-botanical">&</span><br/>{{coupleName2}}
+        {{coupleName1}} <span class="and-botanical">&amp;</span><br/>{{coupleName2}}
       </div>
 
       <div class="botanical-divider"></div>
@@ -254,37 +182,44 @@
         <div class="date-text-botanical">{{monthName}} de {{year}}</div>
       </div>
 
-      <div class="venue-botanical">
-        <div class="venue-title-botanical">🌸 Cerimônia</div>
-        <div>
-          {{ceremonyVenue}}<br/>
-          {{ceremonyAddress}}<br/>
-          às {{ceremonyTime}}
+      <div class="venues">
+        <div class="venue-botanical">
+          <div class="venue-title-botanical">Cerimónia</div>
+          <div>
+            {{ceremonyVenue}}
+            {{#if ceremonyAddress}}<br/>{{ceremonyAddress}}{{/if}}
+            <br/>às {{ceremonyTime}}
+          </div>
         </div>
 
-        <div class="venue-title-botanical">🌸 Recepção</div>
-        <div>
-          {{receptionVenue}}<br/>
-          {{receptionAddress}}<br/>
-          às {{receptionTime}}
+        <div class="venue-botanical">
+          <div class="venue-title-botanical">Receção</div>
+          <div>
+            {{receptionVenue}}
+            {{#if receptionAddress}}<br/>{{receptionAddress}}{{/if}}
+            <br/>às {{receptionTime}}
+          </div>
         </div>
       </div>
+
+      {{#if dressCode}}
+      <div class="dress"><strong>Traje:</strong> {{dressCode}}</div>
+      {{/if}}
 
       {{#if customMessage}}
-      <div class="message-botanical">
-        {{customMessage}}
-      </div>
+      <div class="message-botanical">{{customMessage}}</div>
       {{/if}}
 
       <div class="qr-botanical">
-        <div class="qr-label-botanical">Confirme sua presença</div>
         <div class="qr-box-botanical">
-          <img src="{{qrcodeDataUrl}}" alt="QR Code" />
+          <img src="{{qrcodeDataUrl}}" alt="QR Code do convite" />
         </div>
-        <div style="margin-top: 15px; font-size: 11px; color: #66bb6a;">{{rsvpUrl}}</div>
+        <div class="qr-side">
+          <div class="qr-label-botanical">Apresente este QR Code à entrada</div>
+          <div class="rsvp"><a href="{{rsvpUrl}}">Confirmar presença</a></div>
+        </div>
       </div>
     </div>
   </div>
 </body>
 </html>
-

@@ -1,30 +1,80 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '@shared/infrastructure/database/prisma.service';
+import { AccessService } from '@shared/infrastructure/access/access.service';
+import { escapeHtml } from '@shared/utils/escape-html';
+import { CurrentUserData } from '@modules/auth/infrastructure/decorators/current-user.decorator';
 import { InvitationHTMLPDFService } from './invitation-html-pdf.service';
-import { NotificationService } from '@modules/notifications/application/services/notification.service';
+import { NotificationService, normalizePhone } from '@modules/notifications/application/services/notification.service';
+import { formatInviteCode, generateInviteCode } from '@shared/utils/invite-code';
+import { CreateInvitationDto, RsvpDto } from '../dtos/invitation.dto';
 
-export interface CreateInvitationDto {
-  weddingId: string;
-  guestIds: string[];
-  type?: 'SAVE_THE_DATE' | 'FORMAL_INVITATION' | 'REMINDER' | 'THANK_YOU';
-}
+/** Campos do casamento que um convidado pode ver. */
+const PUBLIC_WEDDING_SELECT = {
+  id: true,
+  coupleName1: true,
+  coupleName2: true,
+  weddingDate: true,
+  ceremonyTime: true,
+  receptionTime: true,
+  ceremonyVenue: true,
+  ceremonyAddress: true,
+  receptionVenue: true,
+  receptionAddress: true,
+  dressCode: true,
+  customMessage: true,
+  templateTheme: true,
+  invitationTemplate: true,
+} as const;
+
+/** Quantos convites são gerados e enviados em simultâneo. */
+const SEND_CONCURRENCY = 3;
 
 @Injectable()
-export class InvitationService {
+export class InvitationService implements OnModuleInit {
+  private readonly logger = new Logger(InvitationService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly pdfService: InvitationHTMLPDFService,
     private readonly notificationService: NotificationService,
+    private readonly access: AccessService,
   ) {}
 
-  async create(dto: CreateInvitationDto) {
+  /**
+   * Se o servidor reiniciou a meio de um envio, esse envio perdeu-se. Em vez de ficar para sempre
+   * em "A enviar", volta a rascunho com uma explicação, e o utilizador pode enviar de novo.
+   */
+  async onModuleInit() {
+    try {
+      const stale = await this.prisma.invitation.updateMany({
+        where: { status: 'SENDING' },
+        data: { status: 'DRAFT', sendError: 'O envio foi interrompido. Pode enviar de novo.' },
+      });
+      if (stale.count > 0) this.logger.warn(`${stale.count} envio(s) interrompido(s) pelo reinício do servidor`);
+    } catch (error) {
+      this.logger.error(`Não foi possível recuperar envios pendentes: ${(error as Error).message}`);
+    }
+  }
+
+  async create(user: CurrentUserData, dto: CreateInvitationDto) {
+    await this.access.assertWeddingAccess(user, dto.weddingId);
+
+    // Todos os convidados têm de pertencer a este casamento
+    const guestIds = [...new Set(dto.guestIds)];
+    const validGuests = await this.prisma.guest.count({
+      where: { id: { in: guestIds }, weddingId: dto.weddingId },
+    });
+    if (validGuests !== guestIds.length) {
+      throw new BadRequestException('Um ou mais convidados não pertencem a este casamento');
+    }
+
     return this.prisma.invitation.create({
       data: {
         weddingId: dto.weddingId,
         type: dto.type || 'FORMAL_INVITATION',
         status: 'DRAFT',
         guests: {
-          connect: dto.guestIds.map((id) => ({ id })),
+          connect: guestIds.map((id) => ({ id })),
         },
       },
       include: {
@@ -33,7 +83,9 @@ export class InvitationService {
     });
   }
 
-  async findByWedding(weddingId: string) {
+  async findByWedding(user: CurrentUserData, weddingId: string) {
+    await this.access.assertWeddingAccess(user, weddingId);
+
     return this.prisma.invitation.findMany({
       where: { weddingId },
       include: {
@@ -43,134 +95,289 @@ export class InvitationService {
     });
   }
 
+  /** Público: devolve só o necessário, nunca a lista completa de convidados com dados pessoais. */
   async findByToken(token: string) {
     return this.prisma.invitation.findUnique({
       where: { token },
       include: {
-        wedding: true,
-        guests: true,
+        wedding: { select: PUBLIC_WEDDING_SELECT },
+        guests: { select: { id: true, firstName: true, lastName: true, rsvpStatus: true } },
       },
     });
   }
 
   /**
-   * Envia convites com PDF e QR Code para os convidados
+   * Inicia o envio e responde logo. Gerar os PDFs e enviar os emails de um evento grande demora
+   * minutos, por isso corre em segundo plano; o progresso fica no próprio convite
+   * (sendTotal, sendSent, sendFailed, sendSkipped) e a interface consulta-o.
    */
-  async send(id: string) {
+  async send(user: CurrentUserData, id: string) {
+    await this.access.assertInvitationAccess(user, id);
+
     const invitation = await this.prisma.invitation.findUnique({
       where: { id },
-      include: {
-        guests: true,
-        wedding: true,
-      },
+      include: { guests: { select: { id: true, email: true, phone: true } } },
     });
-
     if (!invitation) {
       throw new NotFoundException('Convite não encontrado');
     }
 
-    // Verificar template selecionado
-    const selectedTemplate = (invitation.wedding as any).invitationTemplate || 'romantic';
-    console.log(`🎨 Template do casamento: ${selectedTemplate}`);
-    console.log(`💑 Casal: ${invitation.wedding.coupleName1} & ${invitation.wedding.coupleName2}`);
-
-    // Processar cada convidado
-    for (const guest of invitation.guests) {
-      // Gerar token único se não existir
-      let token = guest.invitationToken;
-      if (!token) {
-        token = this.pdfService.generateInvitationToken();
-        await this.prisma.guest.update({
-          where: { id: guest.id },
-          data: { invitationToken: token },
-        });
-      }
-
-      // Gerar PDF do convite
-      const pdfBuffer = await this.pdfService.generateInvitationPDF(
-        {
-          guestName: `${guest.firstName} ${guest.lastName}`,
-          coupleName1: invitation.wedding.coupleName1,
-          coupleName2: invitation.wedding.coupleName2,
-          weddingDate: invitation.wedding.weddingDate || new Date(),
-          ceremonyTime: invitation.wedding.ceremonyTime || undefined,
-          ceremonyVenue: invitation.wedding.ceremonyVenue || undefined,
-          ceremonyAddress: invitation.wedding.ceremonyAddress || undefined,
-          receptionTime: invitation.wedding.receptionTime || undefined,
-          receptionVenue: invitation.wedding.receptionVenue || undefined,
-          receptionAddress: invitation.wedding.receptionAddress || undefined,
-          customMessage: invitation.wedding.customMessage || undefined,
-          dressCode: invitation.wedding.dressCode || undefined,
-          template: (invitation.wedding as any).invitationTemplate || 'romantic',
-        },
-        token,
-      );
-
-      // Enviar email com PDF anexo
-      if (guest.email) {
-        await this.notificationService.sendEmail({
-          to: guest.email,
-          subject: `Convite de Casamento - ${invitation.wedding.coupleName1} & ${invitation.wedding.coupleName2}`,
-          html: `
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-              <h2 style="color: #E91E63; text-align: center;">💕 Você está convidado! 💕</h2>
-              <p>Olá, ${guest.firstName}!</p>
-              <p>
-                Com grande alegria, <strong>${invitation.wedding.coupleName1}</strong> e 
-                <strong>${invitation.wedding.coupleName2}</strong> convidam você para celebrar 
-                este momento especial!
-              </p>
-              <p><strong>Data:</strong> ${invitation.wedding.weddingDate?.toLocaleDateString('pt-BR')}</p>
-              ${invitation.wedding.ceremonyTime ? `<p><strong>Horário:</strong> ${invitation.wedding.ceremonyTime}</p>` : ''}
-              ${invitation.wedding.ceremonyVenue ? `<p><strong>Local:</strong> ${invitation.wedding.ceremonyVenue}</p>` : ''}
-              <hr style="border: 1px solid #FCE4EC; margin: 20px 0;" />
-              <p style="font-size: 14px; color: #666;">
-                Seu convite está anexado a este email em formato PDF. 
-                <strong>Apresente o QR Code na entrada do evento.</strong>
-              </p>
-              <p style="text-align: center; margin-top: 30px;">
-                <a href="${process.env.FRONTEND_URL || 'http://localhost:3000'}/validate-invite/${token}" 
-                   style="background-color: #E91E63; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block;">
-                  Confirmar Presença
-                </a>
-              </p>
-              <p style="font-size: 12px; color: #999; text-align: center; margin-top: 40px;">
-                Te Convidei - Organize seu casamento
-              </p>
-            </div>
-          `,
-          attachments: [
-            {
-              filename: `convite-${guest.firstName}-${guest.lastName}.pdf`,
-              content: pdfBuffer,
-              contentType: 'application/pdf',
-            },
-          ],
-        });
-
-        // Atualizar registro do convidado
-        await this.prisma.guest.update({
-          where: { id: guest.id },
-          data: {
-            invitationSentAt: new Date(),
-          },
-        });
-      }
+    if (!invitation.guests.some((guest) => guest.email || normalizePhone(guest.phone))) {
+      throw new BadRequestException('Nenhum convidado deste convite tem email ou telemóvel. Adicione contactos antes de enviar.');
     }
 
-    // Marcar convite como enviado
-    return this.prisma.invitation.update({
-      where: { id },
+    // Reserva atómica: dois pedidos ao mesmo tempo não enviam o mesmo convite duas vezes
+    const claimed = await this.prisma.invitation.updateMany({
+      where: { id, status: { not: 'SENDING' } },
       data: {
-        status: 'SENT',
-        sentAt: new Date(),
+        status: 'SENDING',
+        sendTotal: invitation.guests.length,
+        sendSent: 0,
+        sendFailed: 0,
+        sendSkipped: 0,
+        sendError: null,
       },
     });
+    if (claimed.count === 0) {
+      throw new ConflictException('Este convite já está a ser enviado.');
+    }
+
+    // Não se espera pelo resultado: o pedido termina já
+    void this.processSend(id).catch((error) =>
+      this.logger.error(`Falha inesperada no envio do convite ${id}: ${(error as Error).message}`),
+    );
+
+    return this.prisma.invitation.findUnique({ where: { id }, include: { guests: true } });
+  }
+
+  /** Corre em segundo plano. Nunca deixa o convite preso em "A enviar". */
+  async processSend(id: string) {
+    try {
+      const invitation = await this.prisma.invitation.findUnique({
+        where: { id },
+        include: { guests: true, wedding: true },
+      });
+      if (!invitation) return;
+
+      const wedding = invitation.wedding;
+      const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+
+      // Token de cada convidado (também serve o check-in de quem não tem email)
+      const tokens = new Map<string, string>();
+      for (const guest of invitation.guests) {
+        let token = guest.invitationToken;
+        if (!token) {
+          token = this.pdfService.generateInvitationToken();
+          await this.prisma.guest.update({ where: { id: guest.id }, data: { invitationToken: token } });
+        }
+        tokens.set(guest.id, token);
+      }
+
+      // Código curto de cada convidado: estável entre reenvios, único dentro do casamento
+      const codes = new Map<string, string>();
+      for (const guest of invitation.guests) {
+        codes.set(guest.id, guest.inviteCode || (await this.assignInviteCode(guest.id, wedding.id)));
+      }
+
+      const withEmail = invitation.guests.filter((guest) => guest.email || normalizePhone(guest.phone));
+      const skipped = invitation.guests.length - withEmail.length;
+      if (skipped > 0) {
+        await this.prisma.invitation.update({ where: { id }, data: { sendSkipped: skipped } });
+      }
+
+      let sent = 0;
+      let failed = 0;
+
+      for (let i = 0; i < withEmail.length; i += SEND_CONCURRENCY) {
+        const batch = withEmail.slice(i, i + SEND_CONCURRENCY);
+
+        await Promise.all(
+          batch.map(async (guest) => {
+            const token = tokens.get(guest.id)!;
+            const inviteCode = formatInviteCode(codes.get(guest.id)!);
+            const phone = normalizePhone(guest.phone);
+            try {
+              const rsvpUrl = `${frontendUrl}/rsvp/${token}`;
+              let reached = false;
+              const channelErrors: string[] = [];
+
+              if (guest.email) {
+                try {
+                  const pdfBuffer = await this.pdfService.generateInvitationPDF(
+                    {
+                      guestName: `${guest.firstName} ${guest.lastName}`,
+                      coupleName1: wedding.coupleName1,
+                      coupleName2: wedding.coupleName2,
+                      weddingDate: wedding.weddingDate || new Date(),
+                      ceremonyTime: wedding.ceremonyTime || undefined,
+                      ceremonyVenue: wedding.ceremonyVenue || undefined,
+                      ceremonyAddress: wedding.ceremonyAddress || undefined,
+                      ceremonyGoogleMapsLink: wedding.ceremonyGoogleMapsLink || undefined,
+                      receptionTime: wedding.receptionTime || undefined,
+                      receptionVenue: wedding.receptionVenue || undefined,
+                      receptionAddress: wedding.receptionAddress || undefined,
+                      receptionGoogleMapsLink: wedding.receptionGoogleMapsLink || undefined,
+                      customMessage: wedding.customMessage || undefined,
+                      dressCode: wedding.dressCode || undefined,
+                      template: wedding.invitationTemplate || 'romantic',
+                      rsvpUrl,
+                      inviteCode,
+                    },
+                    token,
+                  );
+
+                  await this.notificationService.sendEmail({
+                    to: guest.email,
+                    subject: `Convite de Casamento - ${wedding.coupleName1} & ${wedding.coupleName2}`,
+                    html: this.buildEmailHtml(guest.firstName, wedding, rsvpUrl, inviteCode),
+                    attachments: [
+                      {
+                        filename: `convite-${guest.id}.pdf`,
+                        content: pdfBuffer,
+                        contentType: 'application/pdf',
+                      },
+                    ],
+                  });
+                  reached = true;
+                } catch (error) {
+                  channelErrors.push(`email: ${(error as Error).message}`);
+                }
+              }
+
+              if (phone) {
+                try {
+                  await this.notificationService.sendSMS(phone, this.buildSmsText(wedding, rsvpUrl, inviteCode));
+                  reached = true;
+                } catch (error) {
+                  channelErrors.push(`SMS: ${(error as Error).message}`);
+                }
+              }
+
+              if (!reached) throw new Error(channelErrors.join('; ') || 'Sem canal de envio');
+              if (channelErrors.length > 0) {
+                this.logger.warn(`Convite do convidado ${guest.id} chegou por um canal, mas falhou outro: ${channelErrors.join('; ')}`);
+              }
+
+              await this.prisma.guest.update({ where: { id: guest.id }, data: { invitationSentAt: new Date() } });
+              sent++;
+              await this.prisma.invitation.update({ where: { id }, data: { sendSent: { increment: 1 } } });
+            } catch (error) {
+              failed++;
+              this.logger.error(`Falha ao enviar convite ao convidado ${guest.id}: ${(error as Error).message}`);
+              await this.prisma.invitation.update({ where: { id }, data: { sendFailed: { increment: 1 } } });
+            }
+          }),
+        );
+      }
+
+      if (sent === 0) {
+        await this.prisma.invitation.update({
+          where: { id },
+          data: {
+            status: 'DRAFT',
+            sendError:
+              failed > 0
+                ? 'Não foi possível enviar nenhum convite. Verifique a configuração de email e de SMS e tente novamente.'
+                : 'Nenhum convidado deste convite tem email ou telemóvel.',
+          },
+        });
+        return;
+      }
+
+      // Só passa a "Enviado" se ainda estiver a enviar: se entretanto um convidado já respondeu,
+      // o estado mais avançado (Respondido) não é desfeito.
+      await this.prisma.invitation.updateMany({ where: { id, status: 'SENDING' }, data: { status: 'SENT' } });
+      await this.prisma.invitation.update({ where: { id }, data: { sentAt: new Date() } });
+    } catch (error) {
+      this.logger.error(`Erro no envio do convite ${id}: ${(error as Error).message}`);
+      await this.prisma.invitation
+        .updateMany({
+          where: { id, status: 'SENDING' },
+          data: { status: 'DRAFT', sendError: 'Ocorreu um erro durante o envio. Tente novamente.' },
+        })
+        .catch(() => undefined);
+    }
+  }
+
+  /** Texto curto e sem acentos: com acentos o SMS passa a UCS-2 e cabe metade dos caracteres. */
+  private buildSmsText(
+    wedding: { coupleName1: string; coupleName2: string; weddingDate: Date | null },
+    rsvpUrl: string,
+    inviteCode: string,
+  ): string {
+    const strip = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const date = wedding.weddingDate ? ` em ${wedding.weddingDate.toLocaleDateString('pt-PT')}` : '';
+    return strip(
+      `Convite: ${wedding.coupleName1} e ${wedding.coupleName2}${date}. Codigo de entrada: ${inviteCode}. Confirme presenca: ${rsvpUrl}`,
+    );
+  }
+
+  /** Atribui um código curto ao convidado; repete se coincidir com outro do mesmo casamento. */
+  private async assignInviteCode(guestId: string, weddingId: string): Promise<string> {
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const code = generateInviteCode();
+      try {
+        await this.prisma.guest.update({ where: { id: guestId }, data: { inviteCode: code } });
+        return code;
+      } catch (error: any) {
+        if (error?.code !== 'P2002') throw error;
+      }
+    }
+    throw new Error(`Não foi possível gerar um código único para o casamento ${weddingId}`);
+  }
+
+  private buildEmailHtml(
+    firstName: string,
+    wedding: {
+      coupleName1: string;
+      coupleName2: string;
+      weddingDate: Date | null;
+      ceremonyTime: string | null;
+      ceremonyVenue: string | null;
+    },
+    rsvpUrl: string,
+    inviteCode: string,
+  ): string {
+    const date = wedding.weddingDate?.toLocaleDateString('pt-BR');
+
+    return `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color: #E91E63; text-align: center;">Você está convidado!</h2>
+        <p>Olá, ${escapeHtml(firstName)}!</p>
+        <p>
+          Com grande alegria, <strong>${escapeHtml(wedding.coupleName1)}</strong> e
+          <strong>${escapeHtml(wedding.coupleName2)}</strong> convidam você para celebrar
+          este momento especial!
+        </p>
+        ${date ? `<p><strong>Data:</strong> ${escapeHtml(date)}</p>` : ''}
+        ${wedding.ceremonyTime ? `<p><strong>Horário:</strong> ${escapeHtml(wedding.ceremonyTime)}</p>` : ''}
+        ${wedding.ceremonyVenue ? `<p><strong>Local:</strong> ${escapeHtml(wedding.ceremonyVenue)}</p>` : ''}
+        <hr style="border: 1px solid #FCE4EC; margin: 20px 0;" />
+        <p style="font-size: 14px; color: #666;">
+          Seu convite está anexado a este email em formato PDF.
+          <strong>Apresente o QR Code na entrada do evento.</strong>
+        </p>
+        <div style="text-align: center; margin: 24px 0; padding: 16px; background: #FCE4EC; border-radius: 6px;">
+          <div style="font-size: 12px; color: #666; text-transform: uppercase; letter-spacing: 2px;">Código do convite</div>
+          <div style="font-family: 'Courier New', monospace; font-size: 30px; letter-spacing: 6px; font-weight: bold; color: #222; margin-top: 6px;">${escapeHtml(inviteCode)}</div>
+          <div style="font-size: 12px; color: #666; margin-top: 6px;">Sem o QR Code, basta dizer este código ao protocolo à entrada.</div>
+        </div>
+        <p style="text-align: center; margin-top: 30px;">
+          <a href="${escapeHtml(rsvpUrl)}"
+             style="background-color: #E91E63; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block;">
+            Confirmar Presença
+          </a>
+        </p>
+        <p style="font-size: 12px; color: #999; text-align: center; margin-top: 40px;">
+          Te Convidei
+        </p>
+      </div>
+    `;
   }
 
   async markAsOpened(token: string) {
     return this.prisma.invitation.updateMany({
-      where: { token, status: { not: 'RESPONDED' } },
+      where: { token, status: { notIn: ['RESPONDED', 'SENDING'] } },
       data: {
         status: 'OPENED',
         openedAt: new Date(),
@@ -189,12 +396,90 @@ export class InvitationService {
   }
 
   /**
+   * RSVP, passo 1: dados para o formulário do convidado, identificado pelo token pessoal.
+   */
+  async getRsvp(token: string) {
+    const guest = await this.findGuestByToken(token, {
+      id: true,
+      firstName: true,
+      lastName: true,
+      rsvpStatus: true,
+      plusOne: true,
+      plusOneName: true,
+      attendingCeremony: true,
+      attendingReception: true,
+      dietaryRestrictions: true,
+      allergies: true,
+      wedding: { select: PUBLIC_WEDDING_SELECT },
+    });
+
+    // Ver o convite conta como "aberto"
+    await this.prisma.invitation.updateMany({
+      where: {
+        guests: { some: { id: guest.id } },
+        status: { in: ['SENT', 'DELIVERED'] },
+      },
+      data: { status: 'OPENED', openedAt: new Date() },
+    });
+
+    const { wedding, ...guestData } = guest;
+    return { guest: guestData, wedding };
+  }
+
+  /**
+   * RSVP, passo 2: o convidado responde. Atualiza o convidado e marca os seus convites como respondidos.
+   */
+  async respond(token: string, dto: RsvpDto) {
+    if (dto.rsvpStatus === 'PENDING') {
+      throw new BadRequestException('Resposta inválida');
+    }
+
+    const guest = await this.findGuestByToken(token, { id: true });
+    const declined = dto.rsvpStatus === 'DECLINED';
+
+    const updated = await this.prisma.guest.update({
+      where: { id: guest.id },
+      data: {
+        rsvpStatus: dto.rsvpStatus,
+        plusOne: declined ? false : dto.plusOne,
+        plusOneName: declined || dto.plusOne === false ? null : dto.plusOneName,
+        attendingCeremony: declined ? false : dto.attendingCeremony,
+        attendingReception: declined ? false : dto.attendingReception,
+        dietaryRestrictions: dto.dietaryRestrictions,
+        allergies: dto.allergies,
+      },
+      select: { id: true, rsvpStatus: true, plusOne: true, plusOneName: true },
+    });
+
+    await this.prisma.invitation.updateMany({
+      where: { guests: { some: { id: guest.id } } },
+      data: { status: 'RESPONDED', respondedAt: new Date() },
+    });
+
+    return updated;
+  }
+
+  private async findGuestByToken<S extends Record<string, any>>(token: string, select: S) {
+    if (!token || token.length < 16) {
+      throw new NotFoundException('Convite não encontrado');
+    }
+
+    const guest = await this.prisma.guest.findUnique({
+      where: { invitationToken: token },
+      select: { ...select },
+    });
+
+    if (!guest) {
+      throw new NotFoundException('Convite não encontrado');
+    }
+
+    return guest as any;
+  }
+
+  /**
    * Valida o token do QR Code e retorna os dados do convidado
    */
   async validateInvitationToken(token: string) {
-    console.log('🔍 Validando token:', token);
-    console.log('📏 Tamanho do token:', token?.length);
-    
     const guest = await this.prisma.guest.findUnique({
       where: { invitationToken: token },
       include: {
@@ -203,21 +488,8 @@ export class InvitationService {
       },
     });
 
-    console.log('👤 Convidado encontrado?', guest ? `Sim: ${guest.firstName} ${guest.lastName}` : 'Não');
-
     if (!guest) {
-      // Verificar se há algum convidado no banco
-      const totalGuests = await this.prisma.guest.count();
-      const guestsWithToken = await this.prisma.guest.count({
-        where: { invitationToken: { not: null } }
-      });
-      
-      console.log('📊 Total de convidados:', totalGuests);
-      console.log('🎫 Convidados com token:', guestsWithToken);
-      
-      throw new NotFoundException(
-        `Convite não encontrado. Token: ${token?.substring(0, 10)}... | Convidados com token no DB: ${guestsWithToken}`
-      );
+      throw new NotFoundException('Convite não encontrado');
     }
 
     return {
@@ -241,24 +513,54 @@ export class InvitationService {
   }
 
   /**
-   * Marca o convite como validado (check-in na entrada)
+   * Check-in na entrada. Requer utilizador autenticado dono do casamento (ou ADMIN),
+   * e cada convite só pode ser usado uma vez.
    */
-  async markAsValidated(token: string, validatedBy: string) {
+  async markAsValidated(user: CurrentUserData, token: string) {
     const guest = await this.prisma.guest.findUnique({
       where: { invitationToken: token },
+      select: {
+        id: true,
+        weddingId: true,
+        firstName: true,
+        lastName: true,
+        invitationValidatedAt: true,
+        validatedBy: true,
+      },
     });
 
     if (!guest) {
       throw new NotFoundException('Convite não encontrado');
     }
 
-    return this.prisma.guest.update({
-      where: { id: guest.id },
+    await this.access.assertWeddingAccess(user, guest.weddingId);
+
+    if (guest.invitationValidatedAt) {
+      throw new ConflictException({
+        message: 'Convite já utilizado',
+        validatedAt: guest.invitationValidatedAt,
+        validatedBy: guest.validatedBy,
+      });
+    }
+
+    // Atómico: duas leituras em simultâneo não validam o mesmo convite duas vezes
+    const result = await this.prisma.guest.updateMany({
+      where: { id: guest.id, invitationValidatedAt: null },
       data: {
         invitationValidatedAt: new Date(),
-        validatedBy,
+        validatedBy: user.email,
       },
     });
+
+    if (result.count === 0) {
+      throw new ConflictException({ message: 'Convite já utilizado' });
+    }
+
+    return {
+      id: guest.id,
+      firstName: guest.firstName,
+      lastName: guest.lastName,
+      validatedBy: user.email,
+    };
   }
 }
-

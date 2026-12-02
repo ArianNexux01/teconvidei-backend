@@ -3,7 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
 import { USER_REPOSITORY } from '../../domain/repositories/user.repository.interface';
-import { UnauthorizedException } from '@nestjs/common';
+import { ConflictException, UnauthorizedException } from '@nestjs/common';
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -65,6 +65,7 @@ describe('AuthService', () => {
         id: '1',
         email: { getValue: () => 'test@example.com' },
         role: 'COUPLE_ADMIN',
+        setRefreshToken: jest.fn(),
       });
 
       const result = await service.register({
@@ -85,7 +86,7 @@ describe('AuthService', () => {
           email: 'test@example.com',
           password: 'password123',
         }),
-      ).rejects.toThrow(UnauthorizedException);
+      ).rejects.toThrow(ConflictException);
     });
   });
 

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<title>Convite de casamento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Allura&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 0; }
+  :root {
+    --paper: #f8eee3;
+    --ink: #4a2f22;
+    --muted: #6b5446;
+    --accent: #a4502d;
+    --line: #c98a68;
+    --ticket: #fffaf4;
+    --scrim-color: rgba(248,238,227,.82);
+    --art: url("__ART__");
+    --script: 'Allura', 'Snell Roundhand', cursive;
+    --serif: 'Cormorant Garamond', Georgia, serif;
+    --sans: 'Montserrat', 'Helvetica Neue', Arial, sans-serif;
+    --name-size: 128px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { width: 210mm; height: 297mm; overflow: hidden; position: relative; background: var(--paper); color: var(--ink); font-family: var(--serif); }
+  body.n-medium { --name-size: 96px; }
+  body.n-long   { --name-size: 66px; }
+
+  .art { position: absolute; inset: 0; background: var(--art) center / cover no-repeat; }
+  .art::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 56% 56% at 34% 50%, var(--scrim-color) 38%, rgba(248,238,227,0) 100%); }
+  .page { position: relative; height: 100%; padding: 80px 196px 64px 84px; display: flex; flex-direction: column; align-items: flex-start; text-align: left; justify-content: space-between; }
+
+  .eyebrow { font: 500 12px/1 var(--sans); letter-spacing: .42em; text-transform: uppercase; color: var(--accent); }
+  .names { line-height: .9; }
+  .name { display: block; font-family: var(--script); font-size: var(--name-size); font-weight: 400; color: var(--ink); overflow-wrap: anywhere; }
+  .amp { display: block; font: italic 400 max(28px, calc(var(--name-size) * .34))/1 var(--serif); color: var(--accent); margin: 2px 0 0 calc(var(--name-size) * .5); }
+
+  .date { width: 100%; }
+  .date-row { display: flex; align-items: center; gap: 20px; }
+  .date-side { font: 500 13.5px/1.3 var(--sans); letter-spacing: .26em; text-transform: uppercase; color: var(--ink); }
+  .date-day { font: 500 80px/.9 var(--serif); color: var(--ink); padding: 4px 24px; border-left: 1.5px solid var(--accent); border-right: 1.5px solid var(--accent); }
+  .date-month { margin-top: 12px; font: 500 14px/1 var(--sans); letter-spacing: .36em; text-transform: uppercase; color: var(--muted); }
+
+  .events { width: 100%; display: grid; grid-template-columns: 1fr 1px 1fr; gap: 24px; align-items: start; }
+  .events .rule { align-self: stretch; background: var(--line); }
+  .event h3 { font: 600 12px/1 var(--sans); letter-spacing: .32em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+  .event .time { font: 500 26px/1 var(--serif); color: var(--ink); margin-bottom: 7px; }
+  .event .venue { font: 600 17px/1.22 var(--serif); color: var(--ink); overflow-wrap: anywhere; }
+  .event .address { margin-top: 4px; font: 400 12.5px/1.45 var(--sans); color: var(--muted); overflow-wrap: anywhere; }
+
+  .notes { max-width: 500px; }
+  .dress { font: 500 12px/1.5 var(--sans); letter-spacing: .22em; text-transform: uppercase; color: var(--ink); }
+  .dress b { color: var(--accent); font-weight: 600; margin-right: 8px; }
+  .message { margin-top: 10px; font: italic 400 19px/1.4 var(--serif); color: var(--ink); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+
+  .ticket { width: 100%; max-width: 520px; display: grid; grid-template-columns: 32mm 1fr; gap: 20px; align-items: center; background: var(--ticket); border: 1px solid var(--line); border-radius: 4px; padding: 12px 16px 12px 12px; }
+  .ticket img { width: 32mm; height: 32mm; display: block; }
+  .ticket .for { font: 500 11px/1 var(--sans); letter-spacing: .3em; text-transform: uppercase; color: var(--accent); }
+  .ticket .guest { margin-top: 7px; font: 600 22px/1.1 var(--serif); color: var(--ink); overflow-wrap: anywhere; }
+  .ticket .hint { margin-top: 7px; font: 400 12.5px/1.35 var(--sans); color: var(--muted); }
+  .ticket .cta { display: inline-block; margin-top: 9px; font: 600 11px/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--ink); border-bottom: 1.5px solid var(--accent); padding-bottom: 4px; text-decoration: none; }
+
+  body.t-long .event .time { font-size: 22px; }
+  body.t-long .event .venue { font-size: 15px; }
+  body.t-long .event .address { font-size: 12px; }
+  body.t-long .message { font-size: 15.5px; -webkit-line-clamp: 3; }
+  body.t-long .date-day { font-size: 62px; }
+  body.n-long.t-long .page { padding-top: 60px; padding-bottom: 48px; }
+  .ticket .hint-code { margin-top: 6px; font: 500 12px/1.3 var(--sans); letter-spacing: .08em; color: var(--ink); text-align: left; }
+  .ticket .hint-code b { font: 700 15px/1 var(--sans); letter-spacing: .18em; margin-left: 4px; }
+</style>
+</head>
+<body class="n-{{nameLength}} t-{{textLength}}">
+  <div class="art"></div>
+  <main class="page">
+    <p class="eyebrow">Convite de casamento</p>
+
+    <h1 class="names">
+      <span class="name">{{coupleName1}}</span>
+      <span class="amp">e</span>
+      <span class="name">{{coupleName2}}</span>
+    </h1>
+
+    <section class="date">
+      <div class="date-row">
+        <span class="date-side">{{dayOfWeek}}</span>
+        <span class="date-day">{{dayNumber}}</span>
+        <span class="date-side">às {{ceremonyTime}}</span>
+      </div>
+      <p class="date-month">{{monthName}} de {{year}}</p>
+    </section>
+
+    <section class="events">
+      <div class="event">
+        <h3>Cerimónia</h3>
+        <p class="time">{{ceremonyTime}}</p>
+        <p class="venue">{{ceremonyVenue}}</p>
+        {{#if ceremonyAddress}}<p class="address">{{ceremonyAddress}}</p>{{/if}}
+      </div>
+      <div class="rule"></div>
+      <div class="event">
+        <h3>Receção</h3>
+        <p class="time">{{receptionTime}}</p>
+        <p class="venue">{{receptionVenue}}</p>
+        {{#if receptionAddress}}<p class="address">{{receptionAddress}}</p>{{/if}}
+      </div>
+    </section>
+
+    <section class="notes">
+      {{#if dressCode}}<p class="dress"><b>Vestuário</b>{{dressCode}}</p>{{/if}}
+      {{#if customMessage}}<p class="message">{{customMessage}}</p>{{/if}}
+    </section>
+
+    <section class="ticket">
+      <img src="{{qrcodeDataUrl}}" alt="QR Code do convite">
+      <div class="text">
+        <p class="for">Para</p>
+        <p class="guest">{{guestName}}</p>
+        <p class="hint">Apresente este QR Code à entrada</p>
+        {{#if inviteCode}}<p class="hint-code">Código do convite <b>{{inviteCode}}</b></p>{{/if}}
+        <a class="cta" href="{{rsvpUrl}}">Confirmar presença</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

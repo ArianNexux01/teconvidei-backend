@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-PT">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,353 +7,67 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=Cinzel:wght@400;600&display=swap" rel="stylesheet">
-  
+
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
+    @page { size: A4; margin: 0; }
+    * { margin: 0; padding: 0; box-sizing: border-box; overflow-wrap: anywhere; }
+    html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body {
-      width: 210mm;
-      height: 297mm;
-      margin: 0;
-      padding: 0;
+      width: 210mm; height: 297mm; margin: 0; padding: 0; overflow: hidden;
       background: linear-gradient(135deg, #fdfbf7 0%, #f5f1e8 100%);
-      font-family: 'Cormorant Garamond', serif;
-      color: #7a6f5d;
-      position: relative;
-      overflow: hidden;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      color: #7a6f5d; position: relative;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;
     }
-
-    .page {
-      width: 100%;
-      height: 100%;
-      padding: 40px;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-    }
-
-    /* Borboleta decorativa no topo */
-    .butterfly-top {
-      position: absolute;
-      top: 80px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 80px;
-      height: 50px;
-      opacity: 0.3;
-      filter: sepia(100%) hue-rotate(20deg) saturate(0.5);
-    }
-
-    /* Flores decorativas nos cantos */
-    .flower-corner {
-      position: absolute;
-      width: 200px;
-      height: 200px;
-      opacity: 0.25;
-      filter: sepia(100%) hue-rotate(20deg) saturate(0.4);
-    }
-
-    .flower-top-left {
-      top: 0;
-      left: 0;
-      transform: rotate(0deg);
-    }
-
-    .flower-top-right {
-      top: 0;
-      right: 0;
-      transform: scaleX(-1);
-    }
-
-    .flower-bottom-left {
-      bottom: 0;
-      left: 0;
-      transform: rotate(0deg) scaleY(-1);
-    }
-
-    .flower-bottom-right {
-      bottom: 0;
-      right: 0;
-      transform: scale(-1, -1);
-    }
-
-    /* Pássaros decorativos */
-    .bird {
-      position: absolute;
-      width: 60px;
-      height: 40px;
-      opacity: 0.2;
-    }
-
-    .bird-left {
-      left: 120px;
-      top: 50%;
-      transform: translateY(-50%) rotate(-15deg);
-    }
-
-    .bird-right {
-      right: 120px;
-      top: 50%;
-      transform: translateY(-50%) scaleX(-1) rotate(-15deg);
-    }
-
-    /* Container principal do convite */
-    .invitation-container {
-      max-width: 600px;
-      text-align: center;
-      position: relative;
-      z-index: 10;
-      background: rgba(255, 255, 255, 0.7);
-      padding: 60px 50px;
-      border-radius: 2px;
-      box-shadow: 0 10px 40px rgba(0,0,0,0.05);
-    }
-
-    /* Texto de abertura */
-    .opening-text {
-      font-size: 14px;
-      font-weight: 300;
-      letter-spacing: 3px;
-      text-transform: uppercase;
-      margin-bottom: 30px;
-      color: #9d8b7a;
-    }
-
-    /* Divisor ornamental */
-    .divider {
-      width: 250px;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, #c4b5a0 20%, #c4b5a0 80%, transparent);
-      margin: 20px auto;
-      position: relative;
-    }
-
-    .divider::before,
-    .divider::after {
-      content: '✦';
-      position: absolute;
-      top: -8px;
-      color: #c4b5a0;
-      font-size: 12px;
-    }
-
-    .divider::before {
-      left: 50%;
-      transform: translateX(-50%);
-    }
-
-    .divider::after {
-      left: 50%;
-      transform: translateX(-50%) translateX(-20px);
-      content: '✦';
-    }
-
-    .divider::before {
-      transform: translateX(-50%) translateX(20px);
-    }
-
-    /* Nomes dos noivos */
-    .couple-names {
-      font-family: 'Alex Brush', cursive;
-      font-size: 72px;
-      line-height: 1.2;
-      color: #8b7355;
-      margin: 30px 0;
-      font-weight: 400;
-    }
-
-    .and-symbol {
-      font-size: 48px;
-      margin: 0 10px;
-    }
-
-    /* Pais dos noivos */
-    .parents {
-      font-size: 13px;
-      font-weight: 300;
-      letter-spacing: 1px;
-      margin: 25px 0;
-      color: #7a6f5d;
-      line-height: 1.8;
-    }
-
-    .parents strong {
-      font-weight: 600;
-      text-transform: uppercase;
-      font-size: 11px;
-      letter-spacing: 2px;
-      display: block;
-      margin-top: 15px;
-      margin-bottom: 5px;
-    }
-
-    .parents-grid {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      gap: 30px;
-      align-items: center;
-      margin: 20px 0;
-    }
-
-    .parent-column {
-      font-size: 12px;
-      line-height: 1.6;
-    }
-
-    .divider-vertical {
-      width: 1px;
-      height: 60px;
-      background: #d4c4b0;
-    }
-
-    /* Data e hora */
-    .date-time {
-      margin: 35px 0;
-    }
-
-    .day-month {
-      font-family: 'Cinzel', serif;
-      font-size: 16px;
-      font-weight: 400;
-      letter-spacing: 4px;
-      text-transform: uppercase;
-      color: #7a6f5d;
-    }
-
-    .day-number {
-      font-size: 90px;
-      font-weight: 300;
-      color: #c4b5a0;
-      line-height: 1;
-      margin: 10px 0;
-      font-family: 'Cormorant Garamond', serif;
-    }
-
-    .time {
-      font-size: 15px;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      color: #9d8b7a;
-      font-weight: 300;
-    }
-
-    /* Local do evento */
-    .venue-section {
-      margin: 35px 0;
-    }
-
-    .venue-title {
-      font-family: 'Cinzel', serif;
-      font-size: 14px;
-      font-weight: 600;
-      letter-spacing: 3px;
-      text-transform: uppercase;
-      margin-bottom: 15px;
-      color: #7a6f5d;
-    }
-
-    .venue-grid {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      gap: 30px;
-      align-items: start;
-      margin: 20px 0;
-    }
-
-    .venue-info {
-      font-size: 13px;
-      line-height: 1.8;
-    }
-
-    .venue-info strong {
-      display: block;
-      font-weight: 600;
-      font-size: 12px;
-      letter-spacing: 1px;
-      margin-bottom: 5px;
-      text-transform: uppercase;
-    }
-
-    .venue-info p {
-      font-weight: 300;
-      color: #8b7355;
-    }
-
-    /* Mensagem de confirmação */
-    .rsvp {
-      margin-top: 35px;
-    }
-
-    .rsvp-title {
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      margin-bottom: 10px;
-    }
-
-    .rsvp-link {
-      font-family: 'Cinzel', serif;
-      font-size: 13px;
-      letter-spacing: 1px;
-      color: #8b7355;
-      font-weight: 400;
-    }
-
-    /* QR Code */
-    .qrcode-container {
-      margin-top: 30px;
-      padding: 20px;
-      background: white;
-      display: inline-block;
-      border-radius: 4px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-    }
-
-    .qrcode-container img {
-      display: block;
-      width: 120px;
-      height: 120px;
-    }
-
-    .qrcode-label {
-      margin-top: 10px;
-      font-size: 10px;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      color: #9d8b7a;
-    }
-
-    /* Mensagem personalizada */
-    .custom-message {
-      margin-top: 30px;
-      font-style: italic;
-      font-size: 14px;
-      line-height: 1.8;
-      color: #8b7355;
-      max-width: 450px;
-      margin-left: auto;
-      margin-right: auto;
-    }
-
-    /* SVG para decorações florais */
-    .floral-svg {
-      position: absolute;
-      opacity: 0.15;
-      fill: #c4b5a0;
-    }
+    .page { width: 100%; height: 100%; padding: 28px 40px; position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; overflow: hidden; }
+    .butterfly-top { position: absolute; top: 40px; left: 50%; transform: translateX(-50%); width: 60px; height: 38px; opacity: 0.3; filter: sepia(100%) hue-rotate(20deg) saturate(0.5); }
+    .flower-corner { position: absolute; width: 170px; height: 170px; opacity: 0.25; filter: sepia(100%) hue-rotate(20deg) saturate(0.4); }
+    .flower-top-left { top: 0; left: 0; }
+    .flower-top-right { top: 0; right: 0; transform: scaleX(-1); }
+    .flower-bottom-left { bottom: 0; left: 0; transform: scaleY(-1); }
+    .flower-bottom-right { bottom: 0; right: 0; transform: scale(-1, -1); }
+    .bird { position: absolute; width: 60px; height: 40px; opacity: 0.2; }
+    .bird-left { left: 120px; top: 50%; transform: translateY(-50%) rotate(-15deg); }
+    .bird-right { right: 120px; top: 50%; transform: translateY(-50%) scaleX(-1) rotate(-15deg); }
+    .invitation-container { width: 600px; max-width: 100%; text-align: center; position: relative; z-index: 10; background: rgba(255,255,255,0.7); padding: 44px 50px 36px; border-radius: 2px; box-shadow: 0 10px 40px rgba(0,0,0,0.05); }
+    .opening-text { font-size: 13px; font-weight: 300; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 8px; color: #9d8b7a; }
+    .guest { font-size: 15px; font-style: italic; color: #8b7355; margin-top: 8px; }
+    .divider { width: 250px; height: 1px; background: linear-gradient(90deg, transparent, #c4b5a0 20%, #c4b5a0 80%, transparent); margin: 18px auto; position: relative; }
+    .divider::before, .divider::after { content: ''; position: absolute; top: -3px; width: 7px; height: 7px; background: #c4b5a0; transform: rotate(45deg); }
+    .divider::before { left: calc(50% - 14px); }
+    .divider::after { left: calc(50% + 7px); }
+    .couple-names { font-family: 'Alex Brush', cursive; font-size: clamp(38px, 6.4vw, 60px); line-height: 1.12; color: #8b7355; margin: 20px 0; font-weight: 400; }
+    .and-symbol { font-size: 0.7em; margin: 0 8px; }
+    .parents { font-size: 12px; font-weight: 300; letter-spacing: 1px; margin: 18px 0; color: #7a6f5d; line-height: 1.5; }
+    .parents strong { font-weight: 600; text-transform: uppercase; font-size: 10px; letter-spacing: 2px; display: block; margin-bottom: 4px; }
+    .parents-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 24px; align-items: center; margin: 6px 0; }
+    .parent-column { font-size: 12px; line-height: 1.4; }
+    .divider-vertical { width: 1px; align-self: stretch; min-height: 30px; background: #d4c4b0; }
+    .date-time { margin: 20px 0; }
+    .day-month { font-family: 'Cinzel', Georgia, serif; font-size: 14px; font-weight: 400; letter-spacing: 4px; text-transform: uppercase; color: #7a6f5d; }
+    .day-number { font-size: 78px; font-weight: 300; color: #c4b5a0; line-height: 1; margin: 8px 0; }
+    .venue-section { margin: 20px 0; }
+    .venue-title { font-family: 'Cinzel', Georgia, serif; font-size: 13px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 12px; color: #7a6f5d; }
+    .venue-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 22px; align-items: start; margin: 8px 0; }
+    .venue-info { font-size: 13px; line-height: 1.4; }
+    .venue-info strong { display: block; font-weight: 600; font-size: 12px; letter-spacing: 1px; margin-bottom: 3px; text-transform: uppercase; }
+    .venue-info p { font-weight: 300; color: #8b7355; }
+    .custom-message { margin: 18px auto 0; font-style: italic; font-size: 13px; line-height: 1.45; color: #8b7355; max-width: 450px; }
+    .dress { margin-top: 14px; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: #8b7355; }
+    .dress strong { font-weight: 600; }
+    .footer-row { display: flex; align-items: center; justify-content: center; gap: 22px; margin-top: 22px; }
+    .qrcode-container { padding: 10px; background: #fff; border-radius: 4px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+    .qrcode-container img { display: block; width: 32mm; height: 32mm; }
+    .qr-side { text-align: left; max-width: 230px; }
+    .qrcode-label { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: #9d8b7a; margin-bottom: 8px; line-height: 1.4; }
+    .rsvp-title { font-size: 11px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 3px; }
+    .rsvp-link a { font-family: 'Cinzel', Georgia, serif; font-size: 13px; letter-spacing: 1px; color: #8b7355; text-decoration: underline; }
+    .floral-svg { position: absolute; opacity: 0.15; fill: #c4b5a0; }
   </style>
 </head>
 <body>
   <div class="page">
-    
-    <!-- Flores decorativas nos cantos -->
+
     <svg class="flower-corner flower-top-left floral-svg" viewBox="0 0 200 200">
       <path d="M 20,20 Q 40,10 60,20 T 100,40 Q 90,60 80,80 T 60,120 Q 40,110 30,100 T 20,60 Z" />
       <circle cx="50" cy="50" r="15" opacity="0.3"/>
@@ -374,7 +88,6 @@
       <path d="M 20,20 Q 40,10 60,20 T 100,40 Q 90,60 80,80 T 60,120 Q 40,110 30,100 T 20,60 Z" />
     </svg>
 
-    <!-- Pássaros decorativos -->
     <svg class="bird bird-left floral-svg" viewBox="0 0 60 40">
       <path d="M 5,20 Q 15,10 30,15 Q 45,18 55,20 Q 50,25 40,27 Q 25,28 10,25 Z" opacity="0.3"/>
     </svg>
@@ -383,7 +96,6 @@
       <path d="M 5,20 Q 15,10 30,15 Q 45,18 55,20 Q 50,25 40,27 Q 25,28 10,25 Z" opacity="0.3"/>
     </svg>
 
-    <!-- Borboleta no topo -->
     <svg class="butterfly-top floral-svg" viewBox="0 0 80 50">
       <ellipse cx="20" cy="25" rx="15" ry="20" opacity="0.4"/>
       <ellipse cx="60" cy="25" rx="15" ry="20" opacity="0.4"/>
@@ -391,21 +103,19 @@
     </svg>
 
     <div class="invitation-container">
-      <!-- Texto de abertura -->
-      <div class="opening-text">Junte-se a nós para celebrar o amor!</div>
+      <div class="opening-text">Junte-se a nós para celebrar o amor</div>
+      <div class="guest">Para: {{guestName}}</div>
 
-      <div class="divider"></div>
+      <div class="divider" style="margin-top:18px"></div>
 
-      <!-- Nomes dos noivos -->
       <div class="couple-names">
-        {{coupleName1}} <span class="and-symbol">&</span><br/>{{coupleName2}}
+        {{coupleName1}} <span class="and-symbol">&amp;</span><br/>{{coupleName2}}
       </div>
 
       <div class="divider"></div>
 
-      <!-- Pais dos noivos -->
       <div class="parents">
-        <strong>Com a bênção de seus pais:</strong>
+        <strong>Com a bênção dos seus pais</strong>
         <div class="parents-grid">
           <div class="parent-column">
             <div>{{parent1Name1}}</div>
@@ -419,54 +129,50 @@
         </div>
       </div>
 
-      <!-- Data e hora -->
       <div class="date-time">
-        <div class="day-month">SÁBADO</div>
+        <div class="day-month">{{dayOfWeek}}</div>
         <div class="day-number">{{dayNumber}}</div>
-        <div class="day-month">DE {{monthName}}</div>
-        <div class="time">às {{ceremonyTime}}</div>
+        <div class="day-month">de {{monthName}} de {{year}}</div>
       </div>
 
       <div class="divider"></div>
 
-      <!-- Local -->
       <div class="venue-section">
-        <div class="venue-title">Cerimônia & Recepção</div>
+        <div class="venue-title">Cerimónia &amp; Receção</div>
         <div class="venue-grid">
           <div class="venue-info">
-            <strong>Cerimônia</strong>
+            <strong>Cerimónia · {{ceremonyTime}}</strong>
             <p>{{ceremonyVenue}}</p>
-            <p>{{ceremonyAddress}}</p>
+            {{#if ceremonyAddress}}<p>{{ceremonyAddress}}</p>{{/if}}
           </div>
           <div class="divider-vertical"></div>
           <div class="venue-info">
-            <strong>Recepção</strong>
+            <strong>Receção · {{receptionTime}}</strong>
             <p>{{receptionVenue}}</p>
-            <p>{{receptionAddress}}</p>
+            {{#if receptionAddress}}<p>{{receptionAddress}}</p>{{/if}}
           </div>
         </div>
       </div>
 
-      <!-- Mensagem personalizada -->
-      {{#if customMessage}}
-      <div class="custom-message">
-        "{{customMessage}}"
-      </div>
+      {{#if dressCode}}
+      <div class="dress"><strong>Traje:</strong> {{dressCode}}</div>
       {{/if}}
 
-      <!-- RSVP -->
-      <div class="rsvp">
-        <div class="rsvp-title">Confirme sua presença:</div>
-        <div class="rsvp-link">{{rsvpUrl}}</div>
-      </div>
+      {{#if customMessage}}
+      <div class="custom-message">"{{customMessage}}"</div>
+      {{/if}}
 
-      <!-- QR Code -->
-      <div class="qrcode-container">
-        <img src="{{qrcodeDataUrl}}" alt="QR Code do Convite" />
-        <div class="qrcode-label">Escaneie para confirmar</div>
+      <div class="footer-row">
+        <div class="qrcode-container">
+          <img src="{{qrcodeDataUrl}}" alt="QR Code do convite" />
+        </div>
+        <div class="qr-side">
+          <div class="qrcode-label">Apresente este QR Code à entrada</div>
+          <div class="rsvp-title">Confirme a sua presença</div>
+          <div class="rsvp-link"><a href="{{rsvpUrl}}">Confirmar presença</a></div>
+        </div>
       </div>
     </div>
   </div>
 </body>
 </html>
-

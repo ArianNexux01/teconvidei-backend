@@ -1,23 +1,19 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@shared/infrastructure/database/prisma.service';
-
-export interface CreateGiftDto {
-  weddingId: string;
-  type: 'PHYSICAL_ITEM' | 'CASH_FUND' | 'EXPERIENCE';
-  name: string;
-  description?: string;
-  price?: number;
-  imageUrl?: string;
-  storeUrl?: string;
-  isFund?: boolean;
-  fundGoal?: number;
-}
+import { AccessService } from '@shared/infrastructure/access/access.service';
+import { CurrentUserData } from '@modules/auth/infrastructure/decorators/current-user.decorator';
+import { CreateGiftDto } from '../dtos/gift.dto';
 
 @Injectable()
 export class GiftService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly access: AccessService,
+  ) {}
 
-  async create(dto: CreateGiftDto) {
+  async create(user: CurrentUserData, dto: CreateGiftDto) {
+    await this.access.assertWeddingAccess(user, dto.weddingId);
+
     return this.prisma.gift.create({
       data: {
         weddingId: dto.weddingId,
@@ -34,7 +30,10 @@ export class GiftService {
     });
   }
 
-  async findByWedding(weddingId: string) {
+  /** Vista do casal: inclui transações (nomes e emails de quem contribuiu). */
+  async findByWedding(user: CurrentUserData, weddingId: string) {
+    await this.access.assertWeddingAccess(user, weddingId);
+
     return this.prisma.gift.findMany({
       where: { weddingId },
       include: {
@@ -45,45 +44,91 @@ export class GiftService {
     });
   }
 
-  async markAsPurchased(id: string, purchasedBy: string) {
-    return this.prisma.gift.update({
-      where: { id },
-      data: {
-        status: 'PURCHASED',
-        purchasedBy,
-        purchasedAt: new Date(),
+  /** Vista pública: sem transações nem dados de quem comprou. */
+  async findPublicByWedding(weddingId: string) {
+    if (!weddingId) {
+      throw new BadRequestException('weddingId é obrigatório');
+    }
+
+    return this.prisma.gift.findMany({
+      where: { weddingId },
+      select: {
+        id: true,
+        type: true,
+        status: true,
+        name: true,
+        description: true,
+        imageUrl: true,
+        price: true,
+        storeUrl: true,
+        isFund: true,
+        fundGoal: true,
+        fundRaised: true,
       },
     });
   }
 
-  async contributeToFund(giftId: string, guestName: string, guestEmail: string, amount: number) {
+  async markAsPurchased(giftId: string, invitationToken: string) {
+    const guest = await this.access.resolveGuestByToken(invitationToken);
+
     const gift = await this.prisma.gift.findUnique({ where: { id: giftId } });
-    if (!gift || !gift.isFund) {
-      throw new Error('Este presente não é um fundo de contribuição');
+    if (!gift || gift.weddingId !== guest.weddingId) {
+      throw new NotFoundException('Presente não encontrado');
+    }
+    if (gift.isFund) {
+      throw new BadRequestException('Fundos de contribuição não se marcam como comprados');
     }
 
-    const transaction = await this.prisma.giftTransaction.create({
+    // Atómico: só passa de AVAILABLE para PURCHASED uma vez
+    const result = await this.prisma.gift.updateMany({
+      where: { id: giftId, status: 'AVAILABLE' },
       data: {
-        giftId,
-        guestName,
-        guestEmail,
-        amount,
-        currency: 'BRL',
+        status: 'PURCHASED',
+        purchasedBy: `${guest.firstName} ${guest.lastName}`,
+        purchasedAt: new Date(),
       },
     });
 
-    await this.prisma.gift.update({
-      where: { id: giftId },
-      data: {
-        fundRaised: { increment: amount },
-      },
-    });
+    if (result.count === 0) {
+      throw new ConflictException('Este presente já foi reservado ou comprado');
+    }
+
+    return { id: giftId, status: 'PURCHASED' };
+  }
+
+  async contributeToFund(giftId: string, invitationToken: string, amount: number, message?: string) {
+    const guest = await this.access.resolveGuestByToken(invitationToken);
+
+    const gift = await this.prisma.gift.findUnique({ where: { id: giftId } });
+    if (!gift || gift.weddingId !== guest.weddingId) {
+      throw new NotFoundException('Presente não encontrado');
+    }
+    if (!gift.isFund) {
+      throw new BadRequestException('Este presente não é um fundo de contribuição');
+    }
+
+    const [transaction] = await this.prisma.$transaction([
+      this.prisma.giftTransaction.create({
+        data: {
+          giftId,
+          guestName: `${guest.firstName} ${guest.lastName}`,
+          guestEmail: guest.email,
+          amount,
+          currency: 'BRL',
+          message,
+        },
+      }),
+      this.prisma.gift.update({
+        where: { id: giftId },
+        data: { fundRaised: { increment: amount } },
+      }),
+    ]);
 
     return transaction;
   }
 
-  async delete(id: string) {
+  async delete(user: CurrentUserData, id: string) {
+    await this.access.assertGiftAccess(user, id);
     return this.prisma.gift.delete({ where: { id } });
   }
 }
-
