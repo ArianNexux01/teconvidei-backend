@@ -4,10 +4,12 @@ import {
   Controller,
   DefaultValuePipe,
   Get,
+  NotFoundException,
   Param,
   ParseIntPipe,
   Post,
   Query,
+  Res,
   UploadedFiles,
   UseInterceptors,
 } from '@nestjs/common';
@@ -15,6 +17,7 @@ import { FilesInterceptor } from '@nestjs/platform-express';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { memoryStorage } from 'multer';
+import type { Response } from 'express';
 import { Public } from '@modules/auth/infrastructure/decorators/public.decorator';
 import { GalleryService, MAX_FILES_PER_UPLOAD } from '@modules/gallery/application/services/gallery.service';
 import { MAX_UPLOAD_BYTES } from '@modules/gallery/application/services/media-storage.service';
@@ -36,6 +39,22 @@ export class PublicEventController {
   @ApiOperation({ summary: 'Dados públicos do evento e primeiras fotos aprovadas' })
   async getEvent(@Param('slug') slug: string) {
     return this.events.getEvent(slug);
+  }
+
+  @Get('backdrop')
+  @Throttle({ default: { limit: 120, ttl: 60000 } })
+  @ApiOperation({ summary: 'Arte de fundo do convite escolhido (JPEG, sem texto)' })
+  async getBackdrop(@Param('slug') slug: string, @Res() res: Response) {
+    const image = await this.events.getBackdrop(slug);
+    if (!image) throw new NotFoundException('Este evento não tem arte de convite');
+    // O endereço leva ?v=<versão do modelo>: muda quando o modelo muda, por isso pode ficar em cache
+    // Como as fotos em /media: a imagem é mostrada pelo frontend, que está noutra origem
+    res.set({
+      'Content-Type': 'image/jpeg',
+      'Cache-Control': 'public, max-age=86400',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+    });
+    res.send(image);
   }
 
   @Get('photos')

@@ -50,8 +50,9 @@ describe('Validação dos DTOs (ValidationPipe como no main.ts)', () => {
   });
 
   describe('convidados', () => {
-    it('exige nome e apelido', async () => {
-      await expect(run(CreateGuestDto, { weddingId: 'w1', firstName: 'Ana' })).rejects.toBeInstanceOf(BadRequestException);
+    it('exige o nome; o apelido é opcional', async () => {
+      await expect(run(CreateGuestDto, { weddingId: 'w1', firstName: 'Ana' })).resolves.toBeDefined();
+      await expect(run(CreateGuestDto, { weddingId: 'w1', firstName: '' })).rejects.toBeInstanceOf(BadRequestException);
       await expect(run(CreateGuestDto, { weddingId: 'w1', firstName: 'Ana', lastName: 'S', email: 'nao-e-email' }))
         .rejects.toBeInstanceOf(BadRequestException);
     });

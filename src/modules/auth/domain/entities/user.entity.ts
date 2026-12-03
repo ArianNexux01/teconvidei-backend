@@ -1,7 +1,9 @@
 import { Entity } from '@shared/kernel/domain/entity.base';
 import { Email } from '@shared/kernel/domain/value-objects/email.vo';
+import { Phone } from '@shared/kernel/domain/value-objects/phone.vo';
 
 export enum UserRole {
+  ADMIN = 'ADMIN',
   COUPLE_ADMIN = 'COUPLE_ADMIN',
   COUPLE_PARTNER = 'COUPLE_PARTNER',
   BRIDESMAID = 'BRIDESMAID',
@@ -11,8 +13,13 @@ export enum UserRole {
 }
 
 export interface UserProps {
-  email: Email;
-  password: string;
+  /** Pelo menos um de email ou phone existe sempre. */
+  email?: Email;
+  phone?: Phone;
+  /** Hash bcrypt. Ausente em contas que só entram com Google. */
+  password?: string;
+  googleId?: string;
+  name?: string;
   role: UserRole;
   isActive: boolean;
   refreshToken?: string;
@@ -26,6 +33,9 @@ export class User extends Entity<UserProps> {
   }
 
   static create(props: Omit<UserProps, 'createdAt' | 'updatedAt'>, id?: string): User {
+    if (!props.email && !props.phone) {
+      throw new Error('User needs an email or a phone number');
+    }
     return new User(
       {
         ...props,
@@ -40,12 +50,24 @@ export class User extends Entity<UserProps> {
     return crypto.randomUUID();
   }
 
-  get email(): Email {
+  get email(): Email | undefined {
     return this.props.email;
   }
 
-  get password(): string {
+  get phone(): Phone | undefined {
+    return this.props.phone;
+  }
+
+  get password(): string | undefined {
     return this.props.password;
+  }
+
+  get googleId(): string | undefined {
+    return this.props.googleId;
+  }
+
+  get name(): string | undefined {
+    return this.props.name;
   }
 
   get role(): UserRole {
@@ -58,6 +80,17 @@ export class User extends Entity<UserProps> {
 
   get refreshToken(): string | undefined {
     return this.props.refreshToken;
+  }
+
+  /** Nome legível da conta: email, senão o telefone. */
+  get displayIdentifier(): string {
+    return this.props.email?.getValue() ?? this.props.phone!.toString();
+  }
+
+  linkGoogle(googleId: string, name?: string): void {
+    this.props.googleId = googleId;
+    if (!this.props.name && name) this.props.name = name;
+    this.props.updatedAt = new Date();
   }
 
   setRefreshToken(token: string | null): void {
@@ -75,4 +108,3 @@ export class User extends Entity<UserProps> {
     this.props.updatedAt = new Date();
   }
 }
-

@@ -89,8 +89,10 @@ export class PlatformStatsService {
           simulated: true,
           createdAt: true,
           paidAt: true,
-          user: { select: { email: true } },
+          user: { select: { email: true, phone: true } },
           plan: { select: { name: true } },
+          // Pagamentos de convites impressos não têm plano
+          printOrder: { select: { quantity: true } },
           wedding: { select: { coupleName1: true, coupleName2: true } },
         },
       }),
@@ -189,7 +191,13 @@ export class PlatformStatsService {
 
   async listUsers(params: { search?: string; page: number; limit: number }) {
     const where: Prisma.UserWhereInput = params.search
-      ? { email: { contains: params.search, mode: 'insensitive' } }
+      ? {
+          OR: [
+            { email: { contains: params.search, mode: 'insensitive' } },
+            { phone: { contains: params.search.replace(/\D/g, '') || params.search } },
+            { name: { contains: params.search, mode: 'insensitive' } },
+          ],
+        }
       : {};
 
     const [total, items] = await Promise.all([
@@ -200,7 +208,7 @@ export class PlatformStatsService {
         skip: (params.page - 1) * params.limit,
         take: params.limit,
         // Nunca devolver password nem refreshToken
-        select: { id: true, email: true, role: true, isActive: true, createdAt: true },
+        select: { id: true, email: true, phone: true, name: true, role: true, isActive: true, createdAt: true },
       }),
     ]);
 
@@ -223,7 +231,7 @@ export class PlatformStatsService {
           eventType: true,
           createdAt: true,
           plan: { select: { code: true, name: true } },
-          owner: { select: { email: true } },
+          owner: { select: { email: true, phone: true } },
           _count: { select: { guests: true } },
         },
       }),

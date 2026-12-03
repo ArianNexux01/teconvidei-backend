@@ -12,7 +12,7 @@ datasource db {
 // ==================== AUTH MODULE ====================
 
 enum UserRole {
-  ADMIN            // Administrador da plataforma
+  ADMIN // Administrador da plataforma
   COUPLE_ADMIN
   COUPLE_PARTNER
   BRIDESMAID
@@ -23,8 +23,12 @@ enum UserRole {
 
 model User {
   id           String   @id @default(cuid())
-  email        String   @unique
-  password     String
+  // Uma conta tem email, telefone ou ambos. A conta Google tem sempre email.
+  email        String?  @unique
+  phone        String?  @unique
+  password     String? // null em contas criadas só com Google
+  googleId     String?  @unique
+  name         String?
   role         UserRole @default(COUPLE_ADMIN)
   isActive     Boolean  @default(true)
   refreshToken String?
@@ -36,6 +40,7 @@ model User {
   bridalParty   BridalPartyMember?
   vendorProfile VendorProfile?
   payments      Payment[]
+  printOrders   PrintOrder[]
 
   @@map("users")
 }
@@ -76,7 +81,7 @@ model Wedding {
   publicPageEnabled Boolean @default(false)
   templateTheme     String  @default("romantic") // romantic, modern, rustic
   customMessage     String?
-  
+
   // Código que o casal dá ao protocolo para abrir a validação de entrada (sem conta)
   checkInCode String? @unique
 
@@ -85,8 +90,8 @@ model Wedding {
   galleryAutoApprove Boolean @default(false)
 
   // Invitation PDF template
-  invitationTemplate String  @default("romantic") // romantic, elegant, modern, minimalist, floral
-  
+  invitationTemplate String @default("romantic") // romantic, elegant, modern, minimalist, floral
+
   // Google Maps links
   ceremonyGoogleMapsLink  String?
   receptionGoogleMapsLink String?
@@ -127,6 +132,7 @@ model Wedding {
   photos        Photo[]
   vendorReviews VendorReview[]
   payments      Payment[]
+  printOrders   PrintOrder[]
 
   @@index([ownerId])
   @@map("weddings")
@@ -185,20 +191,20 @@ model Guest {
   invitations Invitation[] @relation("InvitationGuests")
 
   // QR Code / Invitation Token
-  invitationToken String?  @unique
+  invitationToken       String?   @unique
   // Código curto do convidado (ex.: K7M-29X), enviado por email e SMS; na porta basta ditá-lo ao protocolo
-  inviteCode      String?
-  invitationSentAt DateTime?
+  inviteCode            String?
+  invitationSentAt      DateTime?
   invitationValidatedAt DateTime?
-  validatedBy String? // Nome de quem validou o QR Code
+  validatedBy           String? // Nome de quem validou o QR Code
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@unique([weddingId, inviteCode])
   @@index([weddingId])
   @@index([email])
   @@index([invitationToken])
-  @@unique([weddingId, inviteCode])
   @@map("guests")
 }
 
@@ -739,36 +745,36 @@ model Notification {
 // ==================== INVITATION TEMPLATES MODULE ====================
 
 model InvitationTemplate {
-  id          String   @id @default(cuid())
-  name        String   @unique // floral-elegante, rustico, classico, moderno, botanico
-  displayName String   // Nome para exibir na UI
-  description String?  // Descrição do template
-  category    String?  // romantic, rustic, modern, classic, botanical
-  
+  id          String  @id @default(cuid())
+  name        String  @unique // floral-elegante, rustico, classico, moderno, botanico
+  displayName String // Nome para exibir na UI
+  description String? // Descrição do template
+  category    String? // romantic, rustic, modern, classic, botanical
+
   // HTML completo do template
-  htmlContent String   @db.Text
-  
+  htmlContent String @db.Text
+
   // Preview do template (emoji ou pequena descrição)
-  preview     String?  @default("📄")
-  
+  preview String? @default("📄")
+
   // Paleta de cores (JSON array)
-  colors      Json?    // ["#f5f1e8", "#c4b5a0", "#8b7355"]
-  
+  colors Json? // ["#f5f1e8", "#c4b5a0", "#8b7355"]
+
   // Tags para busca
-  tags        Json?    // ["Romântico", "Clássico", "Flores"]
-  
+  tags Json? // ["Romântico", "Clássico", "Flores"]
+
   // Variáveis disponíveis no template (para documentação)
-  variables   Json?    // ["coupleName1", "coupleName2", ...]
-  
+  variables Json? // ["coupleName1", "coupleName2", ...]
+
   // Status
-  isActive    Boolean  @default(true)
-  isDefault   Boolean  @default(false) // Template padrão da plataforma
-  
+  isActive  Boolean @default(true)
+  isDefault Boolean @default(false) // Template padrão da plataforma
+
   // Metadados
-  createdBy   String?  // ID do admin que criou
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  
+  createdBy String? // ID do admin que criou
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   @@index([isActive])
   @@index([category])
   @@map("invitation_templates")
@@ -801,6 +807,10 @@ model Plan {
   maxGuests   Int?
   maxPhotos   Int?
   features    String[]
+  // Convites impressos incluídos no pacote (o casal encomenda-os sem pagar à parte)
+  includedPrints Int     @default(0)
+  // Pacote montado pelo cliente: não aparece na lista nem no admin, existe só para o evento que o comprou
+  isCustom       Boolean @default(false)
   isActive    Boolean  @default(true)
   sortOrder   Int      @default(0)
   createdAt   DateTime @default(now())
@@ -812,15 +822,18 @@ model Plan {
   @@map("plans")
 }
 
-// Pagamento de um plano via Eterim Pays (Multicaixa Express / Referência)
+// Pagamento via Eterim Pays (Multicaixa Express / Referência): de um plano ou de uma encomenda de convites impressos
 model Payment {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id])
-  weddingId String?
-  wedding   Wedding? @relation(fields: [weddingId], references: [id], onDelete: SetNull)
-  planId    String
-  plan      Plan     @relation(fields: [planId], references: [id])
+  id           String      @id @default(cuid())
+  userId       String
+  user         User        @relation(fields: [userId], references: [id])
+  weddingId    String?
+  wedding      Wedding?    @relation(fields: [weddingId], references: [id], onDelete: SetNull)
+  // Exatamente um dos dois: o plano comprado ou a encomenda de convites impressos
+  planId       String?
+  plan         Plan?       @relation(fields: [planId], references: [id], onDelete: Restrict)
+  printOrderId String?
+  printOrder   PrintOrder? @relation(fields: [printOrderId], references: [id], onDelete: SetNull)
 
   provider      String        @default("eterim")
   transactionId String        @unique
@@ -843,5 +856,80 @@ model Payment {
   @@index([userId])
   @@index([weddingId])
   @@index([status])
+  @@index([printOrderId])
   @@map("payments")
+}
+
+// ==================== CONVITES IMPRESSOS ====================
+
+enum PrintOrderStatus {
+  PENDING_PAYMENT // criada, à espera do pagamento
+  PAID // paga, na fila da produção
+  IN_PRODUCTION // a imprimir
+  READY // pronta para entregar ou levantar
+  DELIVERED // entregue ao cliente
+  CANCELLED
+}
+
+enum PrintDeliveryMethod {
+  DELIVERY // entrega na morada indicada
+  PICKUP // o cliente levanta
+}
+
+// Encomenda de convites impressos: um convite por convidado, com o nome, o QR code e o código de entrada.
+// O preço por unidade fica gravado na encomenda (o preço pode mudar depois).
+model PrintOrder {
+  id        String  @id @default(cuid())
+  weddingId String
+  wedding   Wedding @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User    @relation(fields: [userId], references: [id])
+
+  status      PrintOrderStatus @default(PENDING_PAYMENT)
+  guestIds    String[]
+  quantity    Int
+  unitPriceKz Int
+  // Convites desta encomenda pagos pelo pacote (os restantes pagam-se a unitPriceKz)
+  creditsUsed Int @default(0)
+  totalKz     Int
+  template    String
+
+  deliveryMethod  PrintDeliveryMethod
+  recipientName   String
+  recipientPhone  String
+  deliveryAddress String?
+  notes           String?
+  // Nota da equipa para o cliente (ex.: data prevista de entrega)
+  adminNote       String?
+
+  payments Payment[]
+
+  paidAt      DateTime?
+  deliveredAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([weddingId])
+  @@index([status])
+  @@map("print_orders")
+}
+
+// Preços que o admin muda sem tocar no código. Uma só linha (id "default").
+model PricingSettings {
+  id                   String   @id @default("default")
+  // Convite impresso avulso (encomenda à parte)
+  printedInvitePriceKz Int      @default(1000)
+  // Pacote personalizado: taxa base + preço por convidado digital + preço por convite impresso
+  customEnabled        Boolean  @default(true)
+  customBaseKz         Int      @default(5000)
+  customGuestPriceKz   Int      @default(60)
+  customPrintPriceKz   Int      @default(900)
+  customMinGuests      Int      @default(20)
+  customMaxGuests      Int      @default(2000)
+  customMaxPrints      Int      @default(2000)
+  // Fotos da galeria no pacote personalizado; null = ilimitado
+  customMaxPhotos      Int?
+  updatedAt            DateTime @updatedAt
+
+  @@map("pricing_settings")
 }

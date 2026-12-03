@@ -2,7 +2,9 @@ import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 
 export interface CurrentUserData {
   userId: string;
-  email: string;
+  /** Contas criadas só com telefone não têm email. */
+  email?: string;
+  phone?: string;
   role: string;
 }
 
@@ -12,4 +14,3 @@ export const CurrentUser = createParamDecorator(
     return request.user;
   },
 );
-

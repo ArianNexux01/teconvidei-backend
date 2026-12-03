@@ -8,10 +8,13 @@ import { AuthService } from './application/services/auth.service';
 import { UserRepository } from './infrastructure/repositories/user.repository';
 import { JwtStrategy } from './infrastructure/strategies/jwt.strategy';
 import { USER_REPOSITORY } from './domain/repositories/user.repository.interface';
+import { GoogleTokenVerifier } from './infrastructure/google/google-token.verifier';
+import { WeddingModule } from '@modules/weddings/wedding.module';
 
 @Module({
   imports: [
     PassportModule,
+    WeddingModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
@@ -24,6 +27,7 @@ import { USER_REPOSITORY } from './domain/repositories/user.repository.interface
   providers: [
     AuthService,
     JwtStrategy,
+    GoogleTokenVerifier,
     PrismaService,
     {
       provide: USER_REPOSITORY,

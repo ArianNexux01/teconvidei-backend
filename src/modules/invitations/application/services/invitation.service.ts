@@ -6,7 +6,7 @@ import { CurrentUserData } from '@modules/auth/infrastructure/decorators/current
 import { InvitationHTMLPDFService } from './invitation-html-pdf.service';
 import { NotificationService, normalizePhone } from '@modules/notifications/application/services/notification.service';
 import { formatInviteCode, generateInviteCode } from '@shared/utils/invite-code';
-import { CreateInvitationDto, RsvpDto } from '../dtos/invitation.dto';
+import { CreateInvitationDto, SendToGuestsDto, RsvpDto } from '../dtos/invitation.dto';
 
 /** Campos do casamento que um convidado pode ver. */
 const PUBLIC_WEDDING_SELECT = {
@@ -81,6 +81,32 @@ export class InvitationService implements OnModuleInit {
         guests: true,
       },
     });
+  }
+
+  /**
+   * Fluxo da lista de convidados: escolhe-se quem convidar e envia-se logo.
+   * Quem não tem email nem telemóvel fica de fora (a interface avisa antes).
+   */
+  async sendToGuests(user: CurrentUserData, dto: SendToGuestsDto) {
+    await this.access.assertWeddingAccess(user, dto.weddingId);
+
+    const guests = await this.prisma.guest.findMany({
+      where: { id: { in: [...new Set(dto.guestIds)] }, weddingId: dto.weddingId },
+      select: { id: true, email: true, phone: true },
+    });
+    const reachable = guests.filter((guest) => guest.email || normalizePhone(guest.phone));
+    if (reachable.length === 0) {
+      throw new BadRequestException('Nenhum dos convidados escolhidos tem email ou telemóvel.');
+    }
+
+    const invitation = await this.create(user, {
+      weddingId: dto.weddingId,
+      guestIds: reachable.map((guest) => guest.id),
+      type: 'FORMAL_INVITATION',
+    });
+    await this.send(user, invitation.id);
+
+    return { invitationId: invitation.id, queued: reachable.length, skipped: guests.length - reachable.length };
   }
 
   async findByWedding(user: CurrentUserData, weddingId: string) {
@@ -162,22 +188,7 @@ export class InvitationService implements OnModuleInit {
       const wedding = invitation.wedding;
       const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
 
-      // Token de cada convidado (também serve o check-in de quem não tem email)
-      const tokens = new Map<string, string>();
-      for (const guest of invitation.guests) {
-        let token = guest.invitationToken;
-        if (!token) {
-          token = this.pdfService.generateInvitationToken();
-          await this.prisma.guest.update({ where: { id: guest.id }, data: { invitationToken: token } });
-        }
-        tokens.set(guest.id, token);
-      }
-
-      // Código curto de cada convidado: estável entre reenvios, único dentro do casamento
-      const codes = new Map<string, string>();
-      for (const guest of invitation.guests) {
-        codes.set(guest.id, guest.inviteCode || (await this.assignInviteCode(guest.id, wedding.id)));
-      }
+      const { tokens, codes } = await this.ensureGuestCredentials(invitation.guests, wedding.id);
 
       const withEmail = invitation.guests.filter((guest) => guest.email || normalizePhone(guest.phone));
       const skipped = invitation.guests.length - withEmail.length;
@@ -204,25 +215,7 @@ export class InvitationService implements OnModuleInit {
               if (guest.email) {
                 try {
                   const pdfBuffer = await this.pdfService.generateInvitationPDF(
-                    {
-                      guestName: `${guest.firstName} ${guest.lastName}`,
-                      coupleName1: wedding.coupleName1,
-                      coupleName2: wedding.coupleName2,
-                      weddingDate: wedding.weddingDate || new Date(),
-                      ceremonyTime: wedding.ceremonyTime || undefined,
-                      ceremonyVenue: wedding.ceremonyVenue || undefined,
-                      ceremonyAddress: wedding.ceremonyAddress || undefined,
-                      ceremonyGoogleMapsLink: wedding.ceremonyGoogleMapsLink || undefined,
-                      receptionTime: wedding.receptionTime || undefined,
-                      receptionVenue: wedding.receptionVenue || undefined,
-                      receptionAddress: wedding.receptionAddress || undefined,
-                      receptionGoogleMapsLink: wedding.receptionGoogleMapsLink || undefined,
-                      customMessage: wedding.customMessage || undefined,
-                      dressCode: wedding.dressCode || undefined,
-                      template: wedding.invitationTemplate || 'romantic',
-                      rsvpUrl,
-                      inviteCode,
-                    },
+                    this.buildPdfData(guest, wedding, rsvpUrl, inviteCode),
                     token,
                   );
 
@@ -310,6 +303,106 @@ export class InvitationService implements OnModuleInit {
     return strip(
       `Convite: ${wedding.coupleName1} e ${wedding.coupleName2}${date}. Codigo de entrada: ${inviteCode}. Confirme presenca: ${rsvpUrl}`,
     );
+  }
+
+  /**
+   * Garante que cada convidado tem token (QR code / RSVP) e código curto de entrada.
+   * Ambos são estáveis: reenviar ou imprimir de novo não invalida o que o convidado já tem.
+   */
+  async ensureGuestCredentials(
+    guests: { id: string; invitationToken: string | null; inviteCode: string | null }[],
+    weddingId: string,
+  ) {
+    const tokens = new Map<string, string>();
+    const codes = new Map<string, string>();
+    for (const guest of guests) {
+      let token = guest.invitationToken;
+      if (!token) {
+        token = this.pdfService.generateInvitationToken();
+        await this.prisma.guest.update({ where: { id: guest.id }, data: { invitationToken: token } });
+      }
+      tokens.set(guest.id, token);
+      codes.set(guest.id, guest.inviteCode || (await this.assignInviteCode(guest.id, weddingId)));
+    }
+    return { tokens, codes };
+  }
+
+  /**
+   * Um PDF por convidado, juntos num só ficheiro (uma página A4 por convite), para a gráfica.
+   * Os convites impressos usam o mesmo token e código que os digitais: validam a entrada da mesma forma.
+   */
+  async renderPrintBatch(weddingId: string, guestIds: string[]): Promise<Buffer> {
+    const wedding = await this.prisma.wedding.findUnique({ where: { id: weddingId } });
+    if (!wedding) throw new NotFoundException('Casamento não encontrado');
+
+    const guests = await this.prisma.guest.findMany({
+      where: { weddingId, id: { in: guestIds } },
+      orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
+    });
+    if (guests.length === 0) throw new BadRequestException('Nenhum convidado desta encomenda existe ainda.');
+
+    const { tokens, codes } = await this.ensureGuestCredentials(guests, weddingId);
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+
+    const { PDFDocument } = await import('pdf-lib');
+    const merged = await PDFDocument.create();
+
+    // Um de cada vez: o Puppeteer é pesado e a ordem das páginas tem de se manter
+    for (const guest of guests) {
+      const token = tokens.get(guest.id)!;
+      const buffer = await this.pdfService.generateInvitationPDF(
+        this.buildPdfData(guest, wedding, `${frontendUrl}/rsvp/${token}`, formatInviteCode(codes.get(guest.id)!)),
+        token,
+      );
+      const doc = await PDFDocument.load(buffer);
+      const pages = await merged.copyPages(doc, doc.getPageIndices());
+      pages.forEach((page) => merged.addPage(page));
+    }
+
+    return Buffer.from(await merged.save());
+  }
+
+  private buildPdfData(
+    guest: { firstName: string; lastName: string },
+    wedding: {
+      coupleName1: string;
+      coupleName2: string;
+      weddingDate: Date | null;
+      ceremonyTime: string | null;
+      ceremonyVenue: string | null;
+      ceremonyAddress: string | null;
+      ceremonyGoogleMapsLink: string | null;
+      receptionTime: string | null;
+      receptionVenue: string | null;
+      receptionAddress: string | null;
+      receptionGoogleMapsLink: string | null;
+      customMessage: string | null;
+      dressCode: string | null;
+      invitationTemplate: string | null;
+    },
+    rsvpUrl: string,
+    inviteCode: string,
+  ) {
+    const last = guest.lastName?.trim();
+    return {
+      guestName: last && last !== guest.firstName.trim() ? `${guest.firstName} ${last}` : guest.firstName,
+      coupleName1: wedding.coupleName1,
+      coupleName2: wedding.coupleName2,
+      weddingDate: wedding.weddingDate || new Date(),
+      ceremonyTime: wedding.ceremonyTime || undefined,
+      ceremonyVenue: wedding.ceremonyVenue || undefined,
+      ceremonyAddress: wedding.ceremonyAddress || undefined,
+      ceremonyGoogleMapsLink: wedding.ceremonyGoogleMapsLink || undefined,
+      receptionTime: wedding.receptionTime || undefined,
+      receptionVenue: wedding.receptionVenue || undefined,
+      receptionAddress: wedding.receptionAddress || undefined,
+      receptionGoogleMapsLink: wedding.receptionGoogleMapsLink || undefined,
+      customMessage: wedding.customMessage || undefined,
+      dressCode: wedding.dressCode || undefined,
+      template: wedding.invitationTemplate || 'romantic',
+      rsvpUrl,
+      inviteCode,
+    };
   }
 
   /** Atribui um código curto ao convidado; repete se coincidir com outro do mesmo casamento. */
@@ -548,7 +641,7 @@ export class InvitationService implements OnModuleInit {
       where: { id: guest.id, invitationValidatedAt: null },
       data: {
         invitationValidatedAt: new Date(),
-        validatedBy: user.email,
+        validatedBy: user.email ?? user.phone ?? null,
       },
     });
 
@@ -560,7 +653,7 @@ export class InvitationService implements OnModuleInit {
       id: guest.id,
       firstName: guest.firstName,
       lastName: guest.lastName,
-      validatedBy: user.email,
+      validatedBy: user.email ?? user.phone ?? null,
     };
   }
 }

@@ -11,6 +11,8 @@ export interface PlanDefinition {
   maxGuests: number | null;
   maxPhotos: number | null;
   features: string[];
+  /** Convites impressos incluídos no pacote. */
+  includedPrints?: number;
   sortOrder: number;
 }
 
@@ -46,5 +48,22 @@ export const DEFAULT_PLANS: PlanDefinition[] = [
     maxPhotos: null,
     features: ['Convidados ilimitados', 'Convites digitais com QR Code', 'Confirmação de presença online', 'Mesas e orçamento'],
     sortOrder: 2,
+  },
+  {
+    code: 'DIGITAL_PRINT',
+    name: 'Digital + Papel',
+    description: 'Convite digital e convite impresso para cada convidado.',
+    priceKz: 95000,
+    maxGuests: 100,
+    maxPhotos: 300,
+    includedPrints: 100,
+    features: [
+      'Até 100 convidados',
+      '100 convites impressos incluídos',
+      'Convites digitais com QR Code',
+      'Confirmação de presença online',
+      'Mesas e orçamento',
+    ],
+    sortOrder: 3,
   },
 ];

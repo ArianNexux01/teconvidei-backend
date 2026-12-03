@@ -55,6 +55,12 @@ Mudam com `SEED_DEMO_PASSWORD` e `SEED_ADMIN_PASSWORD`. Em produção ambas são
   `sendFailed`, `sendSkipped`) e a interface consulta-o. Se o servidor reiniciar a meio, o convite
   volta a rascunho com a explicação.
 - Os modelos são ficheiros em `src/modules/invitations/application/templates` (ver o README dessa pasta).
+- A página pública do evento (`/e/<slug>`) veste-se com o modelo escolhido. `InvitationThemeService`
+  desenha o modelo com dados de amostra no mesmo Chromium dos PDFs. Lê os tipos de letra e as cores
+  dos nomes, do texto e das etiquetas, esconde o texto e o QR Code e fotografa só a arte. O tema vai em
+  `GET /public/events/:slug` (campo `theme`) e a arte em `GET /public/events/:slug/backdrop`. O
+  resultado fica em memória até o modelo ser editado. Se o Chromium falhar ou demorar mais de 12
+  segundos, a página sai com o estilo da casa.
 - Cada convidado tem um token pessoal: dá acesso à página de resposta (`/rsvp/<token>`) e é o que o QR
   Code contém. O check-in exige sessão do organizador e cada convite só entra uma vez.
 
@@ -72,6 +78,30 @@ Com `PAYMENTS_SIMULATE=true` (só fora de produção) o checkout não chama a Et
 
 O webhook valida a assinatura HMAC sobre o corpo cru, é idempotente, confere o valor pago e nunca
 recua um pagamento já confirmado. Os preços e limites dos planos estão na tabela `plans`.
+
+## Preços e pacotes
+
+O admin muda tudo em `/admin/precos`, sem tocar no código:
+
+- **Planos:** preço, convidados, fotos e convites impressos incluídos, e se o plano está à venda. Podem
+  criar-se planos novos. O plano `DIGITAL_PRINT` (Digital + Papel, 100 convidados e 100 impressos) é criado
+  no arranque, se não existir.
+- **Convite impresso avulso:** o preço por unidade.
+- **Pacote personalizado:** taxa base, preço por convidado digital e por convite impresso, e os limites.
+  O cliente escolhe as quantidades em `/dashboard/plano` e o servidor calcula o preço.
+
+Um preço novo só vale para as compras seguintes. Trocar de pacote cobra a diferença e nunca pode tirar
+convidados, fotos ou impressos ao evento.
+
+## Convites impressos
+
+Extra disponível em qualquer plano: um convite em papel por convidado, com o nome, o QR code e o código de
+entrada (os mesmos do convite digital). Os convites incluídos no pacote do evento gastam-se primeiro; os
+restantes pagam-se ao preço avulso, que fica gravado em cada encomenda. Uma encomenda toda coberta pelo
+pacote passa logo a `PAID`. `PRINTED_INVITE_PRICE_KZ` só define o preço inicial, antes de o admin o mudar. O pagamento usa a Eterim e o mesmo webhook dos planos: quando
+o pagamento é confirmado, a encomenda passa a `PAID`. A equipa acompanha as encomendas em
+`/admin/print-orders`, onde descarrega o PDF para a gráfica (uma página A4 por convite) e avança o estado
+até à entrega.
 
 ## Produção
 
