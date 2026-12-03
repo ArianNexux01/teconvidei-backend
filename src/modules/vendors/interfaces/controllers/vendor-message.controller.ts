@@ -17,7 +17,7 @@ export class VendorMessageController {
     @CurrentUser() user: CurrentUserData,
   ) {
     // Get user's name from email (simplified - could be from a profile)
-    const userName = user.email.split('@')[0];
+    const userName = user.email ? user.email.split('@')[0] : user.phone ?? 'Utilizador';
     return this.messageService.sendMessage(dto, user.userId, userName);
   }
 

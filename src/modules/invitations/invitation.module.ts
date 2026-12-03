@@ -7,12 +7,13 @@ import { DoorController, DoorCodeController, DoorGuard } from './interfaces/cont
 import { DoorService } from './application/services/door.service';
 import { InvitationService } from './application/services/invitation.service';
 import { InvitationHTMLPDFService } from './application/services/invitation-html-pdf.service';
+import { InvitationThemeService } from './application/services/invitation-theme.service';
 import { NotificationModule } from '@modules/notifications/notification.module';
 
 @Module({
   imports: [NotificationModule, JwtModule.register({})],
   controllers: [InvitationController, RsvpController, DoorController, DoorCodeController],
-  providers: [InvitationService, InvitationHTMLPDFService, DoorService, DoorGuard, PrismaService],
-  exports: [InvitationService],
+  providers: [InvitationService, InvitationHTMLPDFService, InvitationThemeService, DoorService, DoorGuard, PrismaService],
+  exports: [InvitationService, InvitationThemeService],
 })
 export class InvitationModule {}

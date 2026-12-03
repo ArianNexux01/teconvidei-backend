@@ -2,7 +2,7 @@ import { Controller, Get, Post, Put, Body, Param, Query, HttpCode } from '@nestj
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { InvitationService } from '../../application/services/invitation.service';
-import { CreateInvitationDto } from '../../application/dtos/invitation.dto';
+import { CreateInvitationDto, SendToGuestsDto } from '../../application/dtos/invitation.dto';
 import { Public } from '@modules/auth/infrastructure/decorators/public.decorator';
 import { CurrentUser, CurrentUserData } from '@modules/auth/infrastructure/decorators/current-user.decorator';
 
@@ -19,6 +19,14 @@ export class InvitationController {
   @ApiOperation({ summary: 'Criar novo convite' })
   async create(@CurrentUser() user: CurrentUserData, @Body() dto: CreateInvitationDto) {
     return this.invitationService.create(user, dto);
+  }
+
+  @Post('send-to-guests')
+  @HttpCode(202)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Criar e enviar o convite aos convidados escolhidos (envio em segundo plano)' })
+  async sendToGuests(@CurrentUser() user: CurrentUserData, @Body() dto: SendToGuestsDto) {
+    return this.invitationService.sendToGuests(user, dto);
   }
 
   @Get()

@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { GuestService } from '../../application/services/guest.service';
-import { CreateGuestDto, UpdateGuestDto, ImportGuestsDto } from '../../application/dtos/guest.dto';
+import { CreateGuestDto, UpdateGuestDto, ImportGuestsDto, DeleteGuestsDto } from '../../application/dtos/guest.dto';
 import { CurrentUser, CurrentUserData } from '@modules/auth/infrastructure/decorators/current-user.decorator';
 
 @ApiTags('guests')
@@ -42,6 +42,16 @@ export class GuestController {
     @Body() dto: UpdateGuestDto,
   ) {
     return this.guestService.update(user, id, dto);
+  }
+
+  @Post('delete-many')
+  @ApiOperation({ summary: 'Remover vários convidados' })
+  async deleteMany(
+    @CurrentUser() user: CurrentUserData,
+    @Query('weddingId') weddingId: string,
+    @Body() dto: DeleteGuestsDto,
+  ) {
+    return this.guestService.deleteMany(user, weddingId, dto.guestIds);
   }
 
   @Delete(':id')

@@ -1,7 +1,9 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { SeatingService } from '../../application/services/seating.service';
-import { CreateTableDto, UpdateTableDto, AssignGuestDto } from '../../application/dtos/seating.dto';
+import {
+  CreateTableDto, UpdateTableDto, AssignGuestDto, AssignGuestsDto, AutoAssignDto, CreateTablesBulkDto,
+} from '../../application/dtos/seating.dto';
 import { CurrentUser, CurrentUserData } from '@modules/auth/infrastructure/decorators/current-user.decorator';
 
 @ApiTags('seating')
@@ -14,6 +16,12 @@ export class SeatingController {
   @ApiOperation({ summary: 'Criar nova mesa' })
   async createTable(@CurrentUser() user: CurrentUserData, @Body() dto: CreateTableDto) {
     return this.seatingService.createTable(user, dto);
+  }
+
+  @Post('tables/bulk')
+  @ApiOperation({ summary: 'Criar várias mesas iguais, numeradas' })
+  async createTablesBulk(@CurrentUser() user: CurrentUserData, @Body() dto: CreateTablesBulkDto) {
+    return this.seatingService.createTablesBulk(user, dto);
   }
 
   @Get('tables')
@@ -42,6 +50,18 @@ export class SeatingController {
   @ApiOperation({ summary: 'Atribuir convidado a mesa' })
   async assignGuest(@CurrentUser() user: CurrentUserData, @Body() dto: AssignGuestDto) {
     return this.seatingService.assignGuestToTable(user, dto.guestId, dto.tableId);
+  }
+
+  @Put('assign-many')
+  @ApiOperation({ summary: 'Sentar vários convidados na mesma mesa (respeita os lugares livres)' })
+  async assignGuests(@CurrentUser() user: CurrentUserData, @Body() dto: AssignGuestsDto) {
+    return this.seatingService.assignGuests(user, dto.tableId, dto.guestIds);
+  }
+
+  @Post('auto-assign')
+  @ApiOperation({ summary: 'Distribuir automaticamente quem não tem mesa, mantendo os grupos juntos' })
+  async autoAssign(@CurrentUser() user: CurrentUserData, @Body() dto: AutoAssignDto) {
+    return this.seatingService.autoAssign(user, dto.weddingId, dto.onlyConfirmed ?? true);
   }
 
   @Put('unassign/:guestId')

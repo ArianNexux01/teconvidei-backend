@@ -17,6 +17,7 @@ Há dois repositórios, cada um com o seu workflow: `teconvidei-backend` (que ta
    - `SSH_PRIVATE_KEY`: conteúdo de `deploy_key`
    - `SSH_KNOWN_HOSTS`: resultado de `ssh-keyscan -t ed25519 IP_DO_VPS`
    Opcional, em Variables do frontend: `NEXT_PUBLIC_API_URL` (por omissão `https://api.convideite.com`).
+   Login com Google: `GOOGLE_CLIENT_ID` no backend e `NEXT_PUBLIC_GOOGLE_CLIENT_ID` no frontend (mesmo valor; no frontend é lido no build).
 6. As imagens ficam privadas no GHCR. O deploy usa o `GITHUB_TOKEN` do próprio workflow para as descarregar, sem guardar credenciais no servidor. Cada deploy só descarrega a imagem do seu próprio repositório, por isso não é preciso partilhar pacotes entre os dois.
 
 ## Notas

@@ -5,7 +5,8 @@ import { Request } from 'express';
 import { Public } from '@modules/auth/infrastructure/decorators/public.decorator';
 import { CurrentUser, CurrentUserData } from '@modules/auth/infrastructure/decorators/current-user.decorator';
 import { AccessService } from '@shared/infrastructure/access/access.service';
-import { CheckoutDto } from '../../application/dtos/billing.dto';
+import { CheckoutDto, CustomCheckoutDto } from '../../application/dtos/billing.dto';
+import { PricingService } from '../../application/services/pricing.service';
 import { PlanService } from '../../application/services/plan.service';
 import { EntitlementsService } from '../../application/services/entitlements.service';
 import { PaymentService } from '../../application/services/payment.service';
@@ -25,6 +26,7 @@ export class BillingController {
     private readonly entitlements: EntitlementsService,
     private readonly payments: PaymentService,
     private readonly access: AccessService,
+    private readonly pricing: PricingService,
   ) {}
 
   @Public()
@@ -32,6 +34,13 @@ export class BillingController {
   @ApiOperation({ summary: 'Planos disponíveis (público)' })
   listPlans() {
     return this.plans.listActive();
+  }
+
+  @Public()
+  @Get('plans/custom')
+  @ApiOperation({ summary: 'Preços para montar um pacote personalizado (público)' })
+  customPricing() {
+    return this.pricing.publicCustomPricing();
   }
 
   @ApiBearerAuth()
@@ -47,6 +56,13 @@ export class BillingController {
   @ApiOperation({ summary: 'Iniciar o pagamento de um plano (Multicaixa Express ou Referência)' })
   checkout(@CurrentUser() user: CurrentUserData, @Body() dto: CheckoutDto) {
     return this.payments.checkout(user, dto);
+  }
+
+  @ApiBearerAuth()
+  @Post('payments/checkout/custom')
+  @ApiOperation({ summary: 'Pagar um pacote personalizado (convidados digitais + convites impressos)' })
+  checkoutCustom(@CurrentUser() user: CurrentUserData, @Body() dto: CustomCheckoutDto) {
+    return this.payments.checkoutCustom(user, dto);
   }
 
   @ApiBearerAuth()

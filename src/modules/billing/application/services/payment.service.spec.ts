@@ -16,8 +16,15 @@ describe('PaymentService', () => {
   let plans: any;
   let service: PaymentService;
 
-  const essential = { id: 'plan-e', code: 'ESSENTIAL', name: 'Essencial', priceKz: 15000 };
-  const complete = { id: 'plan-c', code: 'COMPLETE', name: 'Completo', priceKz: 35000 };
+  const limits = { maxGuests: 200, maxPhotos: 200, includedPrints: 0, isCustom: false };
+  const free = { id: null, code: 'FREE', name: 'Gratuito', priceKz: 0, maxGuests: 50, maxPhotos: 20, includedPrints: 0, isCustom: false };
+  const essential = { id: 'plan-e', code: 'ESSENTIAL', name: 'Essencial', priceKz: 15000, ...limits };
+  const complete = { id: 'plan-c', code: 'COMPLETE', name: 'Completo', priceKz: 35000, ...limits, maxGuests: null, maxPhotos: null };
+  const pricingSettings = {
+    customEnabled: true, customBaseKz: 5000, customGuestPriceKz: 60, customPrintPriceKz: 900,
+    customMinGuests: 20, customMaxGuests: 2000, customMaxPrints: 2000, customMaxPhotos: null,
+  };
+  let pricing: any;
 
   const pendingPayment = (over: any = {}) => ({
     id: 'p1', userId: 'u1', weddingId: 'w1', planId: 'plan-e', transactionId: 'tx1',
@@ -26,7 +33,9 @@ describe('PaymentService', () => {
 
   beforeEach(() => {
     prisma = {
-      wedding: { findUnique: jest.fn().mockResolvedValue({ id: 'w1', ownerId: 'u1', plan: null }), update: jest.fn() },
+      wedding: { findUnique: jest.fn().mockResolvedValue({ id: 'w1', ownerId: 'u1', plan: null, planId: null }), update: jest.fn() },
+      guest: { count: jest.fn().mockResolvedValue(0) },
+      plan: { upsert: jest.fn().mockImplementation(async ({ create }: any) => ({ id: 'plan-custom', ...create })) },
       payment: {
         findUnique: jest.fn(),
         findFirst: jest.fn().mockResolvedValue(null),
@@ -47,9 +56,10 @@ describe('PaymentService', () => {
       getTransaction: jest.fn(),
     };
     config = { get: jest.fn((k: string) => ({ ETERIM_WEBHOOK_SECRET: SECRET, FRONTEND_URL: 'http://localhost:3000' } as any)[k]) };
-    plans = { findActiveByCode: jest.fn().mockResolvedValue(essential) };
+    plans = { findActiveByCode: jest.fn().mockResolvedValue(essential), getFreePlan: jest.fn().mockResolvedValue(free) };
+    pricing = { get: jest.fn().mockResolvedValue(pricingSettings) };
 
-    service = new PaymentService(prisma, new AccessService(prisma), plans, eterim, config);
+    service = new PaymentService(prisma, new AccessService(prisma), plans, eterim, config, pricing);
   });
 
   describe('checkout', () => {
@@ -79,14 +89,14 @@ describe('PaymentService', () => {
 
     it('recusa comprar um plano igual ou inferior ao atual', async () => {
       prisma.wedding.findUnique.mockImplementation(async (args: any) =>
-        args.select?.ownerId ? { id: 'w1', ownerId: 'u1' } : { id: 'w1', plan: { priceKz: 35000 } },
+        args.select?.ownerId ? { id: 'w1', ownerId: 'u1' } : { id: 'w1', planId: 'plan-c', plan: complete },
       );
       await expect(service.checkout(owner, dto)).rejects.toBeInstanceOf(ConflictException);
     });
 
     it('upgrade: só cobra a diferença para o plano atual', async () => {
       prisma.wedding.findUnique.mockImplementation(async (args: any) =>
-        args.select?.ownerId ? { id: 'w1', ownerId: 'u1' } : { id: 'w1', plan: { priceKz: 15000 } },
+        args.select?.ownerId ? { id: 'w1', ownerId: 'u1' } : { id: 'w1', planId: 'plan-e', plan: essential },
       );
       plans.findActiveByCode.mockResolvedValue(complete);
       await service.checkout(owner, dto);
@@ -102,6 +112,59 @@ describe('PaymentService', () => {
     it('sem Eterim configurada nem simulação devolve 503', async () => {
       eterim.available = false;
       await expect(service.checkout(owner, dto)).rejects.toBeInstanceOf(ServiceUnavailableException);
+    });
+
+    it('recusa um pacote mais caro que tire convites impressos ao evento', async () => {
+      const bundle = { ...essential, id: 'plan-b', code: 'DIGITAL_PRINT', priceKz: 95000, maxGuests: 300, includedPrints: 100 };
+      prisma.wedding.findUnique.mockImplementation(async (args: any) =>
+        args.select?.ownerId ? { id: 'w1', ownerId: 'u1' } : { id: 'w1', planId: 'plan-b', plan: bundle },
+      );
+      plans.findActiveByCode.mockResolvedValue({ ...complete, priceKz: 120000 });
+      await expect(service.checkout(owner, dto)).rejects.toThrow(/convites impressos/);
+      expect(eterim.createTransaction).not.toHaveBeenCalled();
+    });
+
+    it('recusa um pacote com menos convidados do que os que o evento já tem', async () => {
+      prisma.guest.count.mockResolvedValue(250);
+      await expect(service.checkout(owner, dto)).rejects.toThrow(/250 convidados/);
+    });
+  });
+
+  describe('pacote personalizado', () => {
+    const custom = (over: any = {}): any => ({ weddingId: 'w1', guests: 150, prints: 80, method: 'GPO', phone: '923456789', ...over });
+
+    it('o preço é calculado no servidor com os valores do admin', async () => {
+      await service.checkoutCustom(owner, custom());
+      // 5 000 + 150 x 60 + 80 x 900
+      expect(eterim.createTransaction).toHaveBeenCalledWith(expect.objectContaining({ amount: 86000 }));
+      expect(prisma.plan.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          create: expect.objectContaining({ maxGuests: 150, includedPrints: 80, priceKz: 86000, isCustom: true, isActive: false }),
+        }),
+      );
+    });
+
+    it('o mesmo pacote reaproveita o mesmo plano (código estável)', async () => {
+      await service.checkoutCustom(owner, custom());
+      await service.checkoutCustom(owner, custom());
+      const codes = prisma.plan.upsert.mock.calls.map((c: any) => c[0].where.code);
+      expect(codes[0]).toBe(codes[1]);
+    });
+
+    it('respeita os limites e o interruptor definidos pelo admin', async () => {
+      await expect(service.checkoutCustom(owner, custom({ guests: 5 }))).rejects.toBeInstanceOf(BadRequestException);
+      await expect(service.checkoutCustom(owner, custom({ prints: 5000 }))).rejects.toBeInstanceOf(BadRequestException);
+      pricing.get.mockResolvedValue({ ...pricingSettings, customEnabled: false });
+      await expect(service.checkoutCustom(owner, custom())).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('com um plano pago, cobra só a diferença', async () => {
+      prisma.wedding.findUnique.mockImplementation(async (args: any) =>
+        args.select?.ownerId ? { id: 'w1', ownerId: 'u1' } : { id: 'w1', planId: 'plan-e', plan: essential },
+      );
+      await service.checkoutCustom(owner, custom({ guests: 200 }));
+      // 5 000 + 200 x 60 + 80 x 900 = 89 000, menos os 15 000 do Essencial
+      expect(eterim.createTransaction).toHaveBeenCalledWith(expect.objectContaining({ amount: 74000 }));
     });
   });
 
@@ -215,6 +278,57 @@ describe('PaymentService', () => {
     it('a simulação só funciona em pagamentos simulados e em modo de simulação', async () => {
       prisma.payment.findUnique.mockResolvedValue(pendingPayment({ simulated: false }));
       await expect(service.simulateOutcome(owner, 'p1', 'paid')).rejects.toBeInstanceOf(ForbiddenException);
+    });
+  });
+
+  describe('convites impressos', () => {
+    const order = (over: any = {}) => ({
+      id: 'o1', weddingId: 'w1', status: 'PENDING_PAYMENT', quantity: 12, totalKz: 12000, ...over,
+    });
+
+    beforeEach(() => {
+      prisma.printOrder = { findUnique: jest.fn().mockResolvedValue(order()), updateMany: jest.fn().mockResolvedValue({ count: 1 }) };
+      eterim.createTransaction.mockResolvedValue({
+        id: 'tx9', status: 'pending', amountKz: 12000, paymentUrl: 'https://eterim.vero.ao/pagar/tx9',
+        referenceEntity: null, referenceNumber: null, expiresAt: '2030-01-01T00:00:00.000Z',
+      });
+    });
+
+    it('cobra o total da encomenda e liga o pagamento a ela', async () => {
+      const result = await service.checkoutPrintOrder(owner, 'o1', 'GPO', '923456789');
+
+      expect(eterim.createTransaction).toHaveBeenCalledWith(
+        expect.objectContaining({ amount: 12000, successUrl: expect.stringContaining('/dashboard/convites-impressos') }),
+      );
+      const data = prisma.payment.create.mock.calls[0][0].data;
+      expect(data).toEqual(expect.objectContaining({ printOrderId: 'o1', amountKz: 12000 }));
+      expect(data.planId).toBeUndefined();
+      expect(result.kind).toBe('print_order');
+    });
+
+    it('recusa pagar uma encomenda que já não está à espera de pagamento', async () => {
+      prisma.printOrder.findUnique.mockResolvedValue(order({ status: 'PAID' }));
+      await expect(service.checkoutPrintOrder(owner, 'o1', 'GPO', '923456789')).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it('recusa quem não é dono do evento', async () => {
+      await expect(service.checkoutPrintOrder(stranger, 'o1', 'GPO', '923456789')).rejects.toBeInstanceOf(ForbiddenException);
+      expect(eterim.createTransaction).not.toHaveBeenCalled();
+    });
+
+    it('pagamento confirmado marca a encomenda como paga e não mexe no plano', async () => {
+      prisma.payment.findUnique.mockResolvedValue(
+        pendingPayment({ planId: null, plan: null, printOrderId: 'o1', amountKz: 12000 }),
+      );
+      prisma.payment.updateMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.applyStatus('tx1', 'PAID', 12000);
+
+      expect(result).toEqual({ applied: true });
+      expect(prisma.printOrder.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expect.objectContaining({ id: 'o1' }), data: expect.objectContaining({ status: 'PAID' }) }),
+      );
+      expect(prisma.wedding.update).not.toHaveBeenCalled();
     });
   });
 });

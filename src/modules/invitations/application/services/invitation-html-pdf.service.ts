@@ -64,42 +64,49 @@ export class InvitationHTMLPDFService implements OnModuleDestroy {
   }
 
   /**
-   * Renderizar template HTML com dados
+   * O HTML do modelo escolhido: o registo com esse nome, senão o modelo por omissão da base de dados,
+   * senão o ficheiro. `key` muda sempre que o modelo é editado (serve de chave de cache).
    */
+  async loadTemplate(templateName: string): Promise<{ key: string; html: string }> {
+    const template = await this.prisma.invitationTemplate.findUnique({ where: { name: templateName } });
+    if (template) return { key: `${template.name}@${template.updatedAt.getTime()}`, html: template.htmlContent };
+
+    this.logger.warn(`Modelo "${templateName}" não encontrado, a usar o modelo por omissão`);
+    const fallback = await this.prisma.invitationTemplate.findFirst({ where: { isDefault: true, isActive: true } });
+    if (fallback) return { key: `${fallback.name}@${fallback.updatedAt.getTime()}`, html: fallback.htmlContent };
+
+    return { key: `file:${templateName}`, html: await this.readTemplateFile(templateName) };
+  }
+
   private async renderTemplate(templateName: string, data: InvitationPDFData, qrcodeDataUrl: string, ceremonyGoogleMapsLink?: string, receptionGoogleMapsLink?: string): Promise<string> {
+    const { html } = await this.loadTemplate(templateName);
+    return renderInvitationTemplate(html, data, qrcodeDataUrl, ceremonyGoogleMapsLink, receptionGoogleMapsLink);
+  }
+
+  /** Abre uma página no Chromium partilhado, entrega-a a `fn` e fecha-a sempre no fim. */
+  async withPage<T>(fn: (page: puppeteer.Page) => Promise<T>): Promise<T> {
+    const browser = await this.getBrowser();
+    const page = await browser.newPage();
     try {
-      this.logger.log(`📄 Buscando template do banco: ${templateName}`);
+      return await fn(page);
+    } finally {
+      await page.close().catch(() => undefined);
+    }
+  }
 
-      // Buscar template do banco de dados
-      const template = await this.prisma.invitationTemplate.findUnique({
-        where: { name: templateName },
-      });
-
-      if (!template) {
-        // Fallback: tentar buscar template padrão
-        this.logger.warn(`Template "${templateName}" não encontrado, usando template padrão`);
-        const defaultTemplate = await this.prisma.invitationTemplate.findFirst({
-          where: { isDefault: true, isActive: true },
-        });
-
-        if (!defaultTemplate) {
-          // Último fallback: ler o ficheiro do modelo
-          this.logger.warn('Nenhum template no banco, usando arquivo');
-          const fileHtml = await this.readTemplateFile(templateName);
-          return renderInvitationTemplate(fileHtml, data, qrcodeDataUrl, ceremonyGoogleMapsLink, receptionGoogleMapsLink);
-        }
-
-        return renderInvitationTemplate(defaultTemplate.htmlContent, data, qrcodeDataUrl, ceremonyGoogleMapsLink, receptionGoogleMapsLink);
-      }
-
-      this.logger.log(`✅ Template "${template.displayName}" encontrado no banco`);
-
-      // Processar HTML do banco de dados
-      return renderInvitationTemplate(template.htmlContent, data, qrcodeDataUrl, ceremonyGoogleMapsLink, receptionGoogleMapsLink);
-
-    } catch (error) {
-      this.logger.error(`❌ Erro ao renderizar template:`, error);
-      throw error;
+  /**
+   * Carrega o HTML na página e espera pelos tipos de letra. Se a rede os demorar ou bloquear, não se
+   * espera indefinidamente: passado o limite, segue com os tipos de letra de reserva.
+   */
+  async loadContent(page: puppeteer.Page, html: string): Promise<void> {
+    try {
+      await page.setContent(html, { waitUntil: 'load', timeout: FONT_LOAD_TIMEOUT_MS });
+      await page.evaluate(
+        (limit) => Promise.race([document.fonts.ready, new Promise((resolve) => setTimeout(resolve, limit))]),
+        FONT_READY_TIMEOUT_MS,
+      );
+    } catch {
+      this.logger.warn('Os tipos de letra do modelo demoraram demasiado: segue com os de reserva');
     }
   }
 
@@ -186,33 +193,15 @@ export class InvitationHTMLPDFService implements OnModuleDestroy {
       );
 
       // 3. Gerar PDF numa página própria do Chromium partilhado
-      const browser = await this.getBrowser();
-      const page = await browser.newPage();
-
-      try {
-        // Os modelos pedem tipos de letra ao Google Fonts. Se a rede os demorar ou bloquear, não se
-        // espera indefinidamente: passado o limite, o PDF sai com os tipos de letra de reserva.
-        try {
-          await page.setContent(html, { waitUntil: 'load', timeout: FONT_LOAD_TIMEOUT_MS });
-          await page.evaluate(
-            (limit) => Promise.race([document.fonts.ready, new Promise((resolve) => setTimeout(resolve, limit))]),
-            FONT_READY_TIMEOUT_MS,
-          );
-        } catch {
-          this.logger.warn('Os tipos de letra do modelo demoraram demasiado: o PDF usa os de reserva');
-        }
-
-        const pdfUint8Array = await page.pdf({
+      return await this.withPage(async (page) => {
+        await this.loadContent(page, html);
+        const pdf = await page.pdf({
           format: 'A4',
           printBackground: true,
           margin: { top: 0, right: 0, bottom: 0, left: 0 },
         });
-
-        return Buffer.from(pdfUint8Array);
-      } finally {
-        // Fecha sempre a página, mesmo em caso de erro, para não acumular memória
-        await page.close().catch(() => undefined);
-      }
+        return Buffer.from(pdf);
+      });
     } catch (error) {
       this.logger.error(`Erro ao gerar PDF: ${(error as Error).message}`);
       throw error;

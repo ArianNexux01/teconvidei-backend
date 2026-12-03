@@ -1,30 +1,42 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
+import { BadRequestException, ConflictException, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import * as bcrypt from 'bcrypt';
 import { AuthService } from './auth.service';
 import { USER_REPOSITORY } from '../../domain/repositories/user.repository.interface';
-import { ConflictException, UnauthorizedException } from '@nestjs/common';
+import { WeddingService } from '@modules/weddings/application/services/wedding.service';
+import { GoogleTokenVerifier } from '../../infrastructure/google/google-token.verifier';
+import { User, UserRole } from '../../domain/entities/user.entity';
+import { Email } from '@shared/kernel/domain/value-objects/email.vo';
 
 describe('AuthService', () => {
   let service: AuthService;
   let userRepository: any;
-  let jwtService: JwtService;
+  let weddingService: any;
+  let googleVerifier: any;
+
+  const wedding = { coupleName1: 'Ana', coupleName2: 'Rui' };
 
   beforeEach(async () => {
-    const mockUserRepository = {
-      findByEmail: jest.fn(),
+    userRepository = {
+      findByEmail: jest.fn().mockResolvedValue(null),
+      findByPhone: jest.fn().mockResolvedValue(null),
+      findByGoogleId: jest.fn().mockResolvedValue(null),
       findById: jest.fn(),
-      save: jest.fn(),
-      update: jest.fn(),
+      save: jest.fn(async (user) => user),
+      update: jest.fn(async (user) => user),
+      delete: jest.fn().mockResolvedValue(undefined),
     };
+    weddingService = { create: jest.fn(), findByUser: jest.fn().mockResolvedValue(null) };
+    googleVerifier = { verify: jest.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
-        {
-          provide: USER_REPOSITORY,
-          useValue: mockUserRepository,
-        },
+        { provide: USER_REPOSITORY, useValue: userRepository },
+        { provide: WeddingService, useValue: weddingService },
+        { provide: GoogleTokenVerifier, useValue: googleVerifier },
         {
           provide: JwtService,
           useValue: {
@@ -50,57 +62,142 @@ describe('AuthService', () => {
     }).compile();
 
     service = module.get<AuthService>(AuthService);
-    userRepository = module.get(USER_REPOSITORY);
-    jwtService = module.get<JwtService>(JwtService);
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
   });
 
   describe('register', () => {
-    it('should register a new user', async () => {
-      userRepository.findByEmail.mockResolvedValue(null);
-      userRepository.save.mockResolvedValue({
-        id: '1',
-        email: { getValue: () => 'test@example.com' },
-        role: 'COUPLE_ADMIN',
-        setRefreshToken: jest.fn(),
-      });
-
-      const result = await service.register({
-        email: 'test@example.com',
-        password: 'password123',
-      });
+    it('regista com email', async () => {
+      const result = await service.register({ email: 'test@example.com', password: 'password123' });
 
       expect(result).toHaveProperty('accessToken');
-      expect(result).toHaveProperty('refreshToken');
-      expect(userRepository.save).toHaveBeenCalled();
+      expect(result.user?.email).toBe('test@example.com');
+      expect(result.created).toBe(true);
     });
 
-    it('should throw error if email already exists', async () => {
-      userRepository.findByEmail.mockResolvedValue({ id: '1' });
+    it('regista só com telefone e normaliza o número angolano', async () => {
+      const result = await service.register({ phone: '923 456 789', password: 'password123' });
 
-      await expect(
-        service.register({
-          email: 'test@example.com',
-          password: 'password123',
-        }),
-      ).rejects.toThrow(ConflictException);
+      expect(result.user?.phone).toBe('+244923456789');
+      expect(result.user?.email).toBeNull();
+    });
+
+    it('exige email ou telefone', async () => {
+      await expect(service.register({ password: 'password123' })).rejects.toThrow(BadRequestException);
+    });
+
+    it('recusa telefone inválido', async () => {
+      await expect(service.register({ phone: '123', password: 'password123' })).rejects.toThrow(BadRequestException);
+    });
+
+    it('recusa email repetido', async () => {
+      userRepository.findByEmail.mockResolvedValue({ id: '1' });
+      await expect(service.register({ email: 'test@example.com', password: 'password123' })).rejects.toThrow(
+        ConflictException,
+      );
+    });
+
+    it('recusa telefone repetido', async () => {
+      userRepository.findByPhone.mockResolvedValue({ id: '1' });
+      await expect(service.register({ phone: '+244923456789', password: 'password123' })).rejects.toThrow(
+        ConflictException,
+      );
+    });
+
+    it('cria o evento configurado junto com a conta', async () => {
+      const result = await service.register({ email: 'a@b.co', password: 'password123', wedding });
+      expect(weddingService.create).toHaveBeenCalledWith(result.user!.id, wedding);
+    });
+
+    it('apaga a conta se o evento falhar', async () => {
+      weddingService.create.mockRejectedValue(new Error('falhou'));
+      await expect(service.register({ email: 'a@b.co', password: 'password123', wedding })).rejects.toThrow('falhou');
+      expect(userRepository.delete).toHaveBeenCalled();
     });
   });
 
   describe('login', () => {
-    it('should throw error if user not found', async () => {
-      userRepository.findByEmail.mockResolvedValue(null);
+    it('recusa utilizador inexistente', async () => {
+      await expect(service.login({ identifier: 'nonexistent@example.com', password: 'password123' })).rejects.toThrow(
+        UnauthorizedException,
+      );
+    });
 
-      await expect(
-        service.login({
-          email: 'nonexistent@example.com',
-          password: 'password123',
-        }),
-      ).rejects.toThrow(UnauthorizedException);
+    it('entra com telefone', async () => {
+      const user = User.create({
+        email: new Email('x@y.co'),
+        password: await bcrypt.hash('password123', 4),
+        role: UserRole.COUPLE_ADMIN,
+        isActive: true,
+      });
+      userRepository.findByPhone.mockResolvedValue(user);
+
+      const result = await service.login({ identifier: '+244 923 456 789', password: 'password123' });
+
+      expect(userRepository.findByPhone.mock.calls[0][0].getValue()).toBe('244923456789');
+      expect(result).toHaveProperty('accessToken');
+    });
+
+    it('aceita o campo antigo "email"', async () => {
+      await expect(service.login({ email: 'a@b.co', password: 'x' })).rejects.toThrow(UnauthorizedException);
+      expect(userRepository.findByEmail).toHaveBeenCalled();
+    });
+
+    it('conta só Google não entra com palavra-passe', async () => {
+      userRepository.findByEmail.mockResolvedValue(
+        User.create({ email: new Email('g@b.co'), googleId: 'g1', role: UserRole.COUPLE_ADMIN, isActive: true }),
+      );
+      await expect(service.login({ identifier: 'g@b.co', password: 'x' })).rejects.toThrow(/Google/);
+    });
+  });
+
+  describe('loginWithGoogle', () => {
+    const identity = { googleId: 'g-1', email: 'casal@gmail.com', emailVerified: true, name: 'Ana' };
+
+    beforeEach(() => googleVerifier.verify.mockResolvedValue(identity));
+
+    it('sem conta e sem evento devolve 404 para ir configurar o evento', async () => {
+      await expect(service.loginWithGoogle({ credential: 't' })).rejects.toThrow(NotFoundException);
+      expect(userRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('sem conta e com evento cria conta e evento', async () => {
+      const result = await service.loginWithGoogle({ credential: 't', wedding });
+
+      expect(result.created).toBe(true);
+      expect(result.user?.email).toBe('casal@gmail.com');
+      expect(weddingService.create).toHaveBeenCalledWith(result.user!.id, wedding);
+    });
+
+    it('liga o Google a uma conta existente com o mesmo email', async () => {
+      const existing = User.create({
+        email: new Email('casal@gmail.com'),
+        password: 'hash',
+        role: UserRole.COUPLE_ADMIN,
+        isActive: true,
+      });
+      userRepository.findByEmail.mockResolvedValue(existing);
+
+      const result = await service.loginWithGoogle({ credential: 't' });
+
+      expect(existing.googleId).toBe('g-1');
+      expect(result.created).toBeUndefined();
+    });
+
+    it('conta existente sem evento recebe o evento configurado', async () => {
+      userRepository.findByGoogleId.mockResolvedValue(
+        User.create({ email: new Email('casal@gmail.com'), googleId: 'g-1', role: UserRole.COUPLE_ADMIN, isActive: true }),
+      );
+
+      await service.loginWithGoogle({ credential: 't', wedding });
+
+      expect(weddingService.create).toHaveBeenCalled();
+      expect(userRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('não liga contas por email não verificado', async () => {
+      googleVerifier.verify.mockResolvedValue({ ...identity, emailVerified: false });
+
+      await expect(service.loginWithGoogle({ credential: 't', wedding })).rejects.toThrow(UnauthorizedException);
+      expect(userRepository.findByEmail).not.toHaveBeenCalled();
     });
   });
 });
-

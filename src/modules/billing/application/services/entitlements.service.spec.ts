@@ -13,7 +13,12 @@ describe('EntitlementsService', () => {
   };
 
   beforeEach(() => {
-    prisma = { wedding: { findUnique: jest.fn() }, guest: { count: jest.fn() }, photo: { count: jest.fn() } };
+    prisma = {
+      wedding: { findUnique: jest.fn() },
+      guest: { count: jest.fn() },
+      photo: { count: jest.fn() },
+      printOrder: { aggregate: jest.fn().mockResolvedValue({ _sum: { creditsUsed: null } }) },
+    };
     plans = { getFreePlan: jest.fn().mockResolvedValue({ code: 'FREE', name: 'Gratuito', priceKz: 0, features: [], maxGuests: 50, maxPhotos: 20 }) };
     service = new EntitlementsService(prisma, plans);
   });

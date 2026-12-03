@@ -7,6 +7,12 @@ export class CreateInvitationDto {
   @IsOptional() @IsEnum(InvitationType) type?: InvitationType;
 }
 
+/** Envia o convite a estes convidados: cria o convite e começa logo o envio. */
+export class SendToGuestsDto {
+  @IsString() @IsNotEmpty() weddingId: string;
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(500) @IsString({ each: true }) guestIds: string[];
+}
+
 export class RsvpDto {
   @IsEnum(RSVPStatus) rsvpStatus: RSVPStatus;
   @IsOptional() @IsBoolean() plusOne?: boolean;
