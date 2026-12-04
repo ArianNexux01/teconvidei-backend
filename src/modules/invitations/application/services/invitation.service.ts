@@ -198,6 +198,7 @@ export class InvitationService implements OnModuleInit {
 
       let sent = 0;
       let failed = 0;
+      let lastError = '';
 
       for (let i = 0; i < withEmail.length; i += SEND_CONCURRENCY) {
         const batch = withEmail.slice(i, i + SEND_CONCURRENCY);
@@ -214,22 +215,24 @@ export class InvitationService implements OnModuleInit {
 
               if (guest.email) {
                 try {
-                  const pdfBuffer = await this.pdfService.generateInvitationPDF(
-                    this.buildPdfData(guest, wedding, rsvpUrl, inviteCode),
-                    token,
-                  );
+                  // O PDF é um extra: se falhar, o email segue na mesma com o link e o código
+                  let pdfBuffer: Buffer | null = null;
+                  try {
+                    pdfBuffer = await this.pdfService.generateInvitationPDF(
+                      this.buildPdfData(guest, wedding, rsvpUrl, inviteCode),
+                      token,
+                    );
+                  } catch (error) {
+                    this.logger.error(`PDF do convidado ${guest.id} não gerado, envio sem anexo: ${(error as Error).message}`);
+                  }
 
                   await this.notificationService.sendEmail({
                     to: guest.email,
                     subject: `Convite de Casamento - ${wedding.coupleName1} & ${wedding.coupleName2}`,
                     html: this.buildEmailHtml(guest.firstName, wedding, rsvpUrl, inviteCode),
-                    attachments: [
-                      {
-                        filename: `convite-${guest.id}.pdf`,
-                        content: pdfBuffer,
-                        contentType: 'application/pdf',
-                      },
-                    ],
+                    attachments: pdfBuffer
+                      ? [{ filename: `convite-${guest.id}.pdf`, content: pdfBuffer, contentType: 'application/pdf' }]
+                      : undefined,
                   });
                   reached = true;
                 } catch (error) {
@@ -256,7 +259,8 @@ export class InvitationService implements OnModuleInit {
               await this.prisma.invitation.update({ where: { id }, data: { sendSent: { increment: 1 } } });
             } catch (error) {
               failed++;
-              this.logger.error(`Falha ao enviar convite ao convidado ${guest.id}: ${(error as Error).message}`);
+              lastError = (error as Error).message;
+              this.logger.error(`Falha ao enviar convite ao convidado ${guest.id}: ${lastError}`);
               await this.prisma.invitation.update({ where: { id }, data: { sendFailed: { increment: 1 } } });
             }
           }),
@@ -270,7 +274,7 @@ export class InvitationService implements OnModuleInit {
             status: 'DRAFT',
             sendError:
               failed > 0
-                ? 'Não foi possível enviar nenhum convite. Verifique a configuração de email e de SMS e tente novamente.'
+                ? `Não foi possível enviar nenhum convite (${lastError.slice(0, 300)}). Tente novamente.`
                 : 'Nenhum convidado deste convite tem email ou telemóvel.',
           },
         });

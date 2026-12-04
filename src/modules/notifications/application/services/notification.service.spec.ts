@@ -130,3 +130,53 @@ describe('NotificationService.sendSMS (Ziett)', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });
+
+describe('NotificationService: configuração do email', () => {
+  const savedEnv = { ...process.env };
+  const SMTP_VARS = ['SMTP_SERVICE', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS', 'SMTP_SECURE', 'SMTP_FROM'];
+  let createTransport: jest.SpyInstance;
+
+  beforeEach(() => {
+    for (const name of SMTP_VARS) delete process.env[name];
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const nodemailer = require('nodemailer');
+    createTransport = jest.spyOn(nodemailer, 'createTransport').mockReturnValue({
+      verify: jest.fn().mockResolvedValue(true),
+      sendMail: jest.fn().mockResolvedValue({ messageId: 'id', response: '250 OK' }),
+    });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    process.env = { ...savedEnv };
+  });
+
+  it('usa SMTP_HOST e SMTP_PORT sem precisar de SMTP_SERVICE', () => {
+    Object.assign(process.env, { SMTP_HOST: 'smtp.hostinger.com', SMTP_PORT: '465', SMTP_USER: 'a@b.com', SMTP_PASS: 'x' });
+    const service = new NotificationService();
+    expect(createTransport).toHaveBeenCalledWith(
+      expect.objectContaining({ host: 'smtp.hostinger.com', port: 465, secure: true, auth: { user: 'a@b.com', pass: 'x' } }),
+    );
+    expect(service.isEmailAvailable()).toBe(true);
+  });
+
+  it('porta 587 usa STARTTLS', () => {
+    Object.assign(process.env, { SMTP_HOST: 'smtp.x.com', SMTP_PORT: '587', SMTP_USER: 'a@b.com', SMTP_PASS: 'x' });
+    new NotificationService();
+    expect(createTransport).toHaveBeenCalledWith(expect.objectContaining({ port: 587, secure: false }));
+  });
+
+  it('em produção sem SMTP falha com uma mensagem clara em vez de usar a conta de teste', async () => {
+    process.env.NODE_ENV = 'production';
+    const service = new NotificationService();
+    expect(service.isEmailAvailable()).toBe(false);
+    await expect(service.sendEmail({ to: 'x@y.com', subject: 's', html: 'h' })).rejects.toThrow(/Email não configurado/);
+    expect(createTransport).not.toHaveBeenCalled();
+  });
+
+  it('com host mas sem credenciais não envia', async () => {
+    Object.assign(process.env, { SMTP_HOST: 'smtp.x.com' });
+    const service = new NotificationService();
+    await expect(service.sendEmail({ to: 'x@y.com', subject: 's', html: 'h' })).rejects.toThrow(/SMTP_USER/);
+  });
+});

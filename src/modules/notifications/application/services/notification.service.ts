@@ -36,101 +36,100 @@ export function normalizePhone(raw: string | null | undefined): string | null {
 @Injectable()
 export class NotificationService {
   private readonly logger = new Logger(NotificationService.name);
-  private transporter: Transporter;
+  private transporter: Transporter | null = null;
+  /** Conta de teste Ethereal (só fora de produção): é criada de forma assíncrona. */
+  private testAccountReady: Promise<void> | null = null;
+  /** Motivo pelo qual o email não está disponível, quando não está. */
+  private emailUnavailableReason: string | null = null;
+  private usingTestAccount = false;
 
   constructor() {
     this.initializeTransporter();
   }
 
+  /**
+   * Três formas de configurar, por ordem:
+   *  1. SMTP_SERVICE (gmail, outlook, ...) + SMTP_USER + SMTP_PASS
+   *  2. SMTP_HOST (+ SMTP_PORT, por omissão 587) + SMTP_USER + SMTP_PASS. Porta 465 usa TLS direto;
+   *     SMTP_SECURE=true/false força o modo.
+   *  3. Nada disto: fora de produção usa uma conta de teste Ethereal; em produção o envio falha
+   *     com uma mensagem clara, em vez de fingir que enviou.
+   */
   private initializeTransporter() {
-    const smtpService = process.env.SMTP_SERVICE; // gmail, outlook, etc.
-    const smtpHost = process.env.SMTP_HOST;
-    const smtpPort = process.env.SMTP_PORT;
-    const smtpUser = process.env.SMTP_USER;
-    const smtpPass = process.env.SMTP_PASS;
+    const service = process.env.SMTP_SERVICE?.trim();
+    const host = process.env.SMTP_HOST?.trim();
+    const user = process.env.SMTP_USER?.trim();
+    const pass = process.env.SMTP_PASS;
+    const isProduction = process.env.NODE_ENV === 'production';
+    const timeouts = { connectionTimeout: 15_000, greetingTimeout: 15_000, socketTimeout: 60_000 };
 
-    // Debug: mostrar configurações (sem mostrar senha)
-    this.logger.log('🔧 Configurações de email:');
-    this.logger.log(`   SMTP_SERVICE: ${smtpService || 'não definido'}`);
-    this.logger.log(`   SMTP_HOST: ${smtpHost || 'não definido'}`);
-    this.logger.log(`   SMTP_PORT: ${smtpPort || 'não definido'}`);
-    this.logger.log(`   SMTP_USER: ${smtpUser || 'não definido'}`);
-    this.logger.log(`   SMTP_PASS: ${smtpPass ? '****** (definido)' : 'não definido'}`);
+    this.logger.log(
+      `Email: SMTP_SERVICE=${service || '-'} SMTP_HOST=${host || '-'} SMTP_PORT=${process.env.SMTP_PORT || '-'} ` +
+        `SMTP_USER=${user || '-'} SMTP_PASS=${pass ? 'definida' : '-'} SMTP_FROM=${process.env.SMTP_FROM || '-'}`,
+    );
 
-    // Opção 1: Usar service (Gmail, Outlook, etc.) - RECOMENDADO
-    if (smtpService && smtpUser && smtpPass) {
-      this.logger.log(`🔵 Usando configuração simplificada com service: ${smtpService}`);
-      this.transporter = nodemailer.createTransport({
-        service: smtpService,
-        host: smtpHost,
-        auth: {
-          user: smtpUser,
-          pass: smtpPass,
-        }
-      });
-      this.logger.log(`✅ Nodemailer configurado: ${smtpHost}:${smtpPort}`);
-      this.verifyConnectionOnStartup();
+    if ((service || host) && (!user || !pass)) {
+      this.emailUnavailableReason = 'Email mal configurado: faltam SMTP_USER e/ou SMTP_PASS';
+      this.logger.error(this.emailUnavailableReason);
       return;
     }
 
-    // Opção 3: Modo desenvolvimento (Ethereal)
-    this.logger.warn('⚠️  SMTP não configurado, usando modo de desenvolvimento');
-    this.logger.warn('   💡 Para usar Gmail, adicione no .env:');
-    this.logger.warn('   SMTP_SERVICE=gmail');
-    this.logger.warn('   SMTP_USER=seu.email@gmail.com');
-    this.logger.warn('   SMTP_PASS=sua_senha_de_app');
-    this.createTestAccount();
-  }
-
-  private async verifyConnectionOnStartup() {
-    try {
-      await this.transporter.verify();
-      this.logger.log('✅ Conexão SMTP verificada com sucesso!');
-    } catch (error) {
-      this.logger.error('❌ ERRO ao verificar conexão SMTP:');
-      this.logger.error(`   ${error.message}`);
-      this.logger.error('');
-      this.logger.error('💡 Possíveis soluções:');
-      this.logger.error('   1. Para Gmail: Use "Senha de app", não a senha normal');
-      this.logger.error('      Gere em: https://myaccount.google.com/apppasswords');
-      this.logger.error('   2. Verifique se SMTP_USER e SMTP_PASS estão corretos');
-      this.logger.error('   3. Para Gmail: Habilite "Acesso de apps menos seguros"');
-      this.logger.error('   4. Verifique se a conta Gmail não está bloqueada');
-      this.logger.error('');
+    if (service) {
+      this.transporter = nodemailer.createTransport({ service, auth: { user, pass }, ...timeouts });
+      this.logger.log(`Email via serviço ${service}`);
+      void this.verifyConnection();
+      return;
     }
+
+    if (host) {
+      const port = Number(process.env.SMTP_PORT) || 587;
+      const secureEnv = process.env.SMTP_SECURE?.trim().toLowerCase();
+      const secure = secureEnv ? secureEnv === 'true' : port === 465;
+      this.transporter = nodemailer.createTransport({ host, port, secure, auth: { user, pass }, ...timeouts });
+      this.logger.log(`Email via ${host}:${port} (${secure ? 'TLS' : 'STARTTLS'})`);
+      void this.verifyConnection();
+      return;
+    }
+
+    if (isProduction) {
+      this.emailUnavailableReason = 'Email não configurado no servidor (SMTP_HOST, SMTP_USER e SMTP_PASS)';
+      this.logger.error(`${this.emailUnavailableReason}. Os convites não serão enviados por email.`);
+      return;
+    }
+
+    this.logger.warn('SMTP não configurado: a usar uma conta de teste Ethereal (os emails não chegam ao destino)');
+    this.usingTestAccount = true;
+    this.testAccountReady = this.createTestAccount();
   }
 
-  private async createTestAccount() {
+  private async createTestAccount(): Promise<void> {
     try {
       const testAccount = await nodemailer.createTestAccount();
-      
       this.transporter = nodemailer.createTransport({
         host: 'smtp.ethereal.email',
         port: 587,
         secure: false,
-        auth: {
-          user: testAccount.user,
-          pass: testAccount.pass,
-        },
+        auth: { user: testAccount.user, pass: testAccount.pass },
       });
-
-      this.logger.log('✅ Conta de teste Ethereal criada:');
-      this.logger.log(`   User: ${testAccount.user}`);
-      this.logger.log(`   Preview URLs em: https://ethereal.email`);
+      this.logger.log(`Conta de teste Ethereal criada: ${testAccount.user} (pré-visualização em https://ethereal.email)`);
     } catch (error) {
-      this.logger.error('❌ Erro ao criar conta de teste:', error);
+      this.emailUnavailableReason = `Não foi possível criar a conta de teste Ethereal: ${(error as Error).message}`;
+      this.logger.error(this.emailUnavailableReason);
     }
   }
 
+  /** Indica se há forma de enviar email neste ambiente. */
+  isEmailAvailable(): boolean {
+    return !this.emailUnavailableReason && (this.transporter !== null || this.testAccountReady !== null);
+  }
+
   /**
-   * Envia email usando Nodemailer
+   * Envia email usando Nodemailer. Lança erro se o email não estiver configurado ou o envio falhar.
    */
   async sendEmail(options: EmailOptions): Promise<void> {
-    this.logger.log(`📧 Enviando email para ${options.to}`);
-    this.logger.log(`   Assunto: ${options.subject}`);
-    
-    if (options.attachments) {
-      this.logger.log(`   Anexos: ${options.attachments.length}`);
+    if (this.testAccountReady) await this.testAccountReady;
+    if (!this.transporter) {
+      throw new Error(this.emailUnavailableReason || 'Email não configurado');
     }
 
     try {
@@ -139,37 +138,26 @@ export class NotificationService {
         to: options.to,
         subject: options.subject,
         html: options.html,
-        attachments: options.attachments?.map(att => ({
+        attachments: options.attachments?.map((att) => ({
           filename: att.filename,
           content: att.content,
           contentType: att.contentType,
         })),
       });
 
-      this.logger.log(`✅ Email enviado com sucesso!`);
-      this.logger.log(`   Message ID: ${info.messageId}`);
-      this.logger.log(`   Response: ${info.response}`);
-
-      // Se estiver usando Ethereal, mostrar URL de preview
-      if (!process.env.SMTP_SERVICE && !process.env.SMTP_HOST) {
+      this.logger.log(`Email enviado para ${options.to} (${info.messageId}): ${info.response}`);
+      if (this.usingTestAccount) {
         const previewUrl = nodemailer.getTestMessageUrl(info);
-        if (previewUrl) {
-          this.logger.log(`   📬 Preview: ${previewUrl}`);
-          this.logger.log(`   Acesse para ver o email: ${previewUrl}`);
-        }
+        if (previewUrl) this.logger.log(`Pré-visualização: ${previewUrl}`);
       }
     } catch (error) {
-      this.logger.error(`❌ Erro ao enviar email para ${options.to}:`);
-      this.logger.error(`   ${error.message}`);
-      
-      // Dicas específicas de erro
-      if (error.message.includes('Invalid login')) {
-        this.logger.error('');
-        this.logger.error('💡 Erro de autenticação:');
-        this.logger.error('   Para Gmail: Use "Senha de app" (não a senha normal)');
-        this.logger.error('   Gere em: https://myaccount.google.com/apppasswords');
+      const message = (error as Error).message;
+      this.logger.error(`Erro ao enviar email para ${options.to}: ${message}`);
+      if (/Invalid login|535|EAUTH/i.test(message)) {
+        this.logger.error('Autenticação SMTP recusada: verifique SMTP_USER e SMTP_PASS (no Gmail, use uma senha de app).');
+      } else if (/ETIMEDOUT|ECONNREFUSED|ESOCKET|ECONNECTION|Greeting never received/i.test(message)) {
+        this.logger.error('Sem ligação ao servidor SMTP: verifique SMTP_HOST/SMTP_PORT e se o fornecedor do servidor bloqueia essa porta.');
       }
-      
       throw error;
     }
   }
@@ -249,16 +237,16 @@ export class NotificationService {
     return process.env.SMS_SIMULATE === 'true' || !!(process.env.ZIETT_API_KEY && process.env.ZIETT_SENDER_ID);
   }
 
-  /**
-   * Verifica se o transporter está pronto
-   */
+  /** Verifica a ligação ao servidor SMTP e regista o resultado. */
   async verifyConnection(): Promise<boolean> {
+    if (this.testAccountReady) await this.testAccountReady;
+    if (!this.transporter) return false;
     try {
       await this.transporter.verify();
-      this.logger.log('✅ Conexão SMTP verificada com sucesso');
+      this.logger.log('Ligação SMTP verificada');
       return true;
     } catch (error) {
-      this.logger.error('❌ Erro ao verificar conexão SMTP:', error.message);
+      this.logger.error(`Falha ao verificar a ligação SMTP: ${(error as Error).message}`);
       return false;
     }
   }
