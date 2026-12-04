@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, BadRequestException, OnApplicationBootstrap } from '@nestjs/common';
 import { PrismaService } from '@shared/infrastructure/database/prisma.service';
+import { syncTemplateCatalog } from '../template-catalog';
 
 export interface CreateTemplateDto {
   name: string;
@@ -26,8 +27,29 @@ export interface UpdateTemplateDto {
 }
 
 @Injectable()
-export class TemplateService {
+export class TemplateService implements OnApplicationBootstrap {
+  private readonly logger = new Logger(TemplateService.name);
+
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Os modelos vêm com o código (pasta templates). Ao arrancar, cria na base de dados os que
+   * faltam, para que uma base nova (produção, por exemplo) não fique sem modelos. Não altera os
+   * que já existem, por isso as edições feitas no painel admin mantêm-se.
+   */
+  async onApplicationBootstrap() {
+    try {
+      const result = await syncTemplateCatalog(this.prisma);
+      if (result.created.length > 0) {
+        this.logger.log(`Modelos de convite criados: ${result.created.length} de ${result.total} (${result.created.join(', ')})`);
+      }
+      for (const { name, error } of result.failed) {
+        this.logger.error(`Modelo de convite ${name} não carregado: ${error}`);
+      }
+    } catch (error) {
+      this.logger.error(`Não foi possível sincronizar os modelos de convite: ${(error as Error).message}`);
+    }
+  }
 
   /**
    * Listar todos os templates (admin)
