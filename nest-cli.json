@@ -9,8 +9,12 @@
         "include": "**/*.html",
         "outDir": "dist/src",
         "watchAssets": true
+      },
+      {
+        "include": "**/*.meta.json",
+        "outDir": "dist/src",
+        "watchAssets": true
       }
     ]
   }
 }
-
