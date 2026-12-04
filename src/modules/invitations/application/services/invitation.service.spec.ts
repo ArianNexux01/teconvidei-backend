@@ -31,6 +31,7 @@ describe('InvitationService', () => {
     pdf = {
       generateInvitationToken: jest.fn().mockReturnValue(TOKEN),
       generateInvitationPDF: jest.fn().mockResolvedValue(Buffer.from('pdf')),
+      generateQRCodeDataUrl: jest.fn().mockResolvedValue('data:image/png;base64,QR'),
     };
     notifications = { sendEmail: jest.fn().mockResolvedValue(undefined), sendSMS: jest.fn().mockResolvedValue(undefined) };
     service = new InvitationService(prisma, pdf, notifications, new AccessService(prisma));
@@ -90,6 +91,37 @@ describe('InvitationService', () => {
       expect(prisma.invitation.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({ data: expect.objectContaining({ status: 'RESPONDED' }) }),
       );
+    });
+
+    it('ao aceitar devolve o passe de entrada com QR Code, código e mesa', async () => {
+      prisma.guest.findUnique
+        .mockResolvedValueOnce({ id: 'g1', weddingId: 'w1' })
+        .mockResolvedValueOnce({ inviteCode: 'K7M29X', table: { name: 'Mesa 4' } });
+      prisma.guest.update.mockResolvedValue({ id: 'g1', rsvpStatus: 'ACCEPTED' });
+
+      const result = await service.respond(TOKEN, { rsvpStatus: 'ACCEPTED' });
+
+      expect(result.pass).toEqual({ inviteCode: 'K7M-29X', qrCodeDataUrl: 'data:image/png;base64,QR', table: { name: 'Mesa 4' } });
+    });
+
+    it('sem mesa atribuída, o passe vem sem mesa', async () => {
+      prisma.guest.findUnique
+        .mockResolvedValueOnce({ id: 'g1', weddingId: 'w1' })
+        .mockResolvedValueOnce({ inviteCode: 'K7M29X', table: null });
+      prisma.guest.update.mockResolvedValue({ id: 'g1', rsvpStatus: 'ACCEPTED' });
+
+      const result = await service.respond(TOKEN, { rsvpStatus: 'ACCEPTED' });
+
+      expect(result.pass?.table).toBeNull();
+    });
+
+    it('quem recusa não recebe passe de entrada', async () => {
+      prisma.guest.findUnique.mockResolvedValue({ id: 'g1', weddingId: 'w1' });
+      prisma.guest.update.mockResolvedValue({ id: 'g1', rsvpStatus: 'DECLINED' });
+
+      const result = await service.respond(TOKEN, { rsvpStatus: 'DECLINED' });
+
+      expect(result.pass).toBeNull();
     });
 
     it('ao recusar, limpa presença e acompanhante', async () => {

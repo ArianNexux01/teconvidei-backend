@@ -516,7 +516,29 @@ export class InvitationService implements OnModuleInit {
     });
 
     const { wedding, ...guestData } = guest;
-    return { guest: guestData, wedding };
+    const pass = guest.rsvpStatus === 'ACCEPTED' ? await this.buildEntryPass(guest.id, token, wedding.id) : null;
+    return { guest: guestData, wedding, pass };
+  }
+
+  /**
+   * Passe de entrada para quem aceitou: QR Code (o mesmo do convite), código curto e mesa, se já
+   * tiver uma. Só é mostrado ao próprio convidado, que é quem tem o token.
+   */
+  private async buildEntryPass(guestId: string, token: string, weddingId: string) {
+    const guest = await this.prisma.guest.findUnique({
+      where: { id: guestId },
+      select: { inviteCode: true, table: { select: { name: true } } },
+    });
+    const code = guest?.inviteCode || (await this.assignInviteCode(guestId, weddingId));
+    const qrCodeDataUrl = await this.pdfService.generateQRCodeDataUrl(token).catch((error) => {
+      this.logger.error(`QR Code do convidado ${guestId} não gerado: ${(error as Error).message}`);
+      return null;
+    });
+    return {
+      inviteCode: formatInviteCode(code),
+      qrCodeDataUrl,
+      table: guest?.table ? { name: guest.table.name } : null,
+    };
   }
 
   /**
@@ -527,7 +549,7 @@ export class InvitationService implements OnModuleInit {
       throw new BadRequestException('Resposta inválida');
     }
 
-    const guest = await this.findGuestByToken(token, { id: true });
+    const guest = await this.findGuestByToken(token, { id: true, weddingId: true });
     const declined = dto.rsvpStatus === 'DECLINED';
 
     const updated = await this.prisma.guest.update({
@@ -549,7 +571,8 @@ export class InvitationService implements OnModuleInit {
       data: { status: 'RESPONDED', respondedAt: new Date() },
     });
 
-    return updated;
+    const pass = updated.rsvpStatus === 'ACCEPTED' ? await this.buildEntryPass(guest.id, token, guest.weddingId) : null;
+    return { ...updated, pass };
   }
 
   private async findGuestByToken<S extends Record<string, any>>(token: string, select: S) {

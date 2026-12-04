@@ -42,9 +42,9 @@ export class InvitationHTMLPDFService implements OnModuleDestroy {
   }
 
   /**
-   * Gerar QR Code como Data URL
+   * QR Code de entrada como Data URL (o mesmo do PDF; a porta valida-o pelo token)
    */
-  private async generateQRCodeDataUrl(token: string): Promise<string> {
+  async generateQRCodeDataUrl(token: string): Promise<string> {
     try {
       const url = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/validate-invite/${token}`;
       const qrCodeDataUrl = await QRCode.toDataURL(url, {
