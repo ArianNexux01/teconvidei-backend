@@ -507,6 +507,7 @@ export class InvitationService implements OnModuleInit {
       attendingReception: true,
       dietaryRestrictions: true,
       allergies: true,
+      seatingWish: true,
       wedding: { select: PUBLIC_WEDDING_SELECT },
     });
 
@@ -566,6 +567,8 @@ export class InvitationService implements OnModuleInit {
         attendingReception: declined ? false : dto.attendingReception,
         dietaryRestrictions: dto.dietaryRestrictions,
         allergies: dto.allergies,
+        // Quem não vem não precisa de lugar; vazio apaga o pedido anterior
+        seatingWish: declined ? null : dto.seatingWish === undefined ? undefined : dto.seatingWish.trim() || null,
       },
       select: { id: true, rsvpStatus: true, plusOne: true, plusOneName: true },
     });

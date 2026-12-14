@@ -14,6 +14,6 @@ import { NotificationModule } from '@modules/notifications/notification.module';
   imports: [NotificationModule, JwtModule.register({})],
   controllers: [InvitationController, RsvpController, DoorController, DoorCodeController],
   providers: [InvitationService, InvitationHTMLPDFService, InvitationThemeService, DoorService, DoorGuard, PrismaService],
-  exports: [InvitationService, InvitationThemeService],
+  exports: [InvitationService, InvitationThemeService, InvitationHTMLPDFService],
 })
 export class InvitationModule {}

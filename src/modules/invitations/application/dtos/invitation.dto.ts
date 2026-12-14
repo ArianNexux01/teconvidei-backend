@@ -21,4 +21,6 @@ export class RsvpDto {
   @IsOptional() @IsBoolean() attendingReception?: boolean;
   @IsOptional() @IsString() @MaxLength(500) dietaryRestrictions?: string;
   @IsOptional() @IsString() @MaxLength(500) allergies?: string;
+  /** Com quem gostaria de ficar à mesa (texto livre; só o casal vê). */
+  @IsOptional() @IsString() @MaxLength(300) seatingWish?: string;
 }

@@ -45,3 +45,25 @@ export class AutoAssignDto {
   /** Só quem confirmou presença (por omissão) ou todos os que ainda não têm mesa. */
   @IsOptional() @IsBoolean() onlyConfirmed?: boolean;
 }
+
+export const SEATING_RULE_KINDS = ['TOGETHER', 'APART'] as const;
+
+/** Regra entre dois convidados: devem ficar juntos ou separados. Só o casal a vê. */
+export class CreateSeatingRuleDto {
+  @IsString() @IsNotEmpty() weddingId: string;
+  @IsString() @IsNotEmpty() guestAId: string;
+  @IsString() @IsNotEmpty() guestBId: string;
+  @IsIn(SEATING_RULE_KINDS) kind: (typeof SEATING_RULE_KINDS)[number];
+  @IsOptional() @IsString() @MaxLength(200) note?: string;
+}
+
+export const OPTIMIZE_MODES = ['fill', 'reorganize'] as const;
+
+export class OptimizeSeatingDto {
+  @IsString() @IsNotEmpty() weddingId: string;
+  /** fill: só senta quem não tem mesa. reorganize: redistribui toda a gente. */
+  @IsIn(OPTIMIZE_MODES) mode: (typeof OPTIMIZE_MODES)[number];
+  @IsOptional() @IsBoolean() onlyConfirmed?: boolean;
+  /** false (por omissão) devolve só a proposta; true grava-a. */
+  @IsOptional() @IsBoolean() apply?: boolean;
+}

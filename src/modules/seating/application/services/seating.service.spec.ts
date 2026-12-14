@@ -2,7 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { SeatingService } from './seating.service';
 
 /** Prisma em memória, só com o que o serviço de mesas usa. */
-function fakePrisma(tables: any[], guests: any[]) {
+function fakePrisma(tables: any[], guests: any[], rules: any[] = []) {
   const matches = (g: any, where: any = {}) =>
     (!where.id?.in || where.id.in.includes(g.id)) &&
     (where.weddingId === undefined || g.weddingId === where.weddingId) &&
@@ -28,6 +28,15 @@ function fakePrisma(tables: any[], guests: any[]) {
         return { count: hit.length };
       },
     },
+    seatingRule: {
+      findMany: async ({ where }: any = {}) =>
+        rules.filter(
+          (r) =>
+            (!where?.kind || r.kind === where.kind) &&
+            (!where?.guestAId?.in || where.guestAId.in.includes(r.guestAId)) &&
+            (!where?.guestBId?.in || where.guestBId.in.includes(r.guestBId)),
+        ),
+    },
     $transaction: async (arg: any) => (typeof arg === 'function' ? arg(prisma) : Promise.all(arg)),
   };
   return prisma;
@@ -40,6 +49,8 @@ const access: any = {
 const user: any = { userId: 'u1', role: 'COUPLE_ADMIN' };
 const guest = (id: string, extra: any = {}) => ({
   id,
+  firstName: id,
+  lastName: '',
   weddingId: 'w1',
   tableId: null,
   plusOne: false,
@@ -103,5 +114,27 @@ describe('SeatingService', () => {
 
     const result = await service.autoAssign(user, 'w1', true);
     expect(result).toEqual({ assigned: 2, unplaced: 1 });
+  });
+
+  it('avisa quando senta dois incompatíveis na mesma mesa', async () => {
+    const guests = [guest('a', { tableId: 't1' }), guest('b')];
+    const rules = [{ guestAId: 'a', guestBId: 'b', kind: 'APART' }];
+    const service = new SeatingService(fakePrisma([{ id: 't1', name: 'Mesa 1', capacity: 4 }], guests, rules), access);
+
+    const result = await service.assignGuests(user, 't1', ['b']);
+    expect(result).toEqual({ assigned: 1, conflicts: [{ guestA: 'a', guestB: 'b' }] });
+  });
+
+  it('a distribuição automática não junta incompatíveis', async () => {
+    const guests = [guest('a', { tableId: 't1' }), guest('b'), guest('c')];
+    const rules = [{ guestAId: 'a', guestBId: 'b', kind: 'APART' }];
+    const tables = [
+      { id: 't1', name: 'Mesa 1', capacity: 4 },
+      { id: 't2', name: 'Mesa 2', capacity: 4 },
+    ];
+    const service = new SeatingService(fakePrisma(tables, guests, rules), access);
+
+    await service.autoAssign(user, 'w1', true);
+    expect(guests.find((g) => g.id === 'b')!.tableId).toBe('t2');
   });
 });

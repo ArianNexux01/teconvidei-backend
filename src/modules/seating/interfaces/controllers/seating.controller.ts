@@ -3,6 +3,7 @@ import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { SeatingService } from '../../application/services/seating.service';
 import {
   CreateTableDto, UpdateTableDto, AssignGuestDto, AssignGuestsDto, AutoAssignDto, CreateTablesBulkDto,
+  CreateSeatingRuleDto, OptimizeSeatingDto,
 } from '../../application/dtos/seating.dto';
 import { CurrentUser, CurrentUserData } from '@modules/auth/infrastructure/decorators/current-user.decorator';
 
@@ -74,5 +75,37 @@ export class SeatingController {
   @ApiOperation({ summary: 'Sugerir arranjo automático de mesas' })
   async autoSuggest(@CurrentUser() user: CurrentUserData, @Query('weddingId') weddingId: string) {
     return this.seatingService.autoSuggestSeating(user, weddingId);
+  }
+
+  // ---------- Mesas sem conflitos ----------
+
+  @Get('rules')
+  @ApiOperation({ summary: 'Regras "juntos" e "separados" do evento (privadas do casal)' })
+  async listRules(@CurrentUser() user: CurrentUserData, @Query('weddingId') weddingId: string) {
+    return this.seatingService.listRules(user, weddingId);
+  }
+
+  @Post('rules')
+  @ApiOperation({ summary: 'Criar ou substituir a regra de um par de convidados' })
+  async upsertRule(@CurrentUser() user: CurrentUserData, @Body() dto: CreateSeatingRuleDto) {
+    return this.seatingService.upsertRule(user, dto);
+  }
+
+  @Delete('rules/:id')
+  @ApiOperation({ summary: 'Remover uma regra' })
+  async deleteRule(@CurrentUser() user: CurrentUserData, @Param('id') id: string) {
+    return this.seatingService.deleteRule(user, id);
+  }
+
+  @Get('conflicts')
+  @ApiOperation({ summary: 'Regras quebradas na distribuição atual e pedidos do RSVP' })
+  async conflicts(@CurrentUser() user: CurrentUserData, @Query('weddingId') weddingId: string) {
+    return this.seatingService.conflicts(user, weddingId);
+  }
+
+  @Post('optimize')
+  @ApiOperation({ summary: 'Propor (ou aplicar) uma distribuição que respeita lugares e regras' })
+  async optimize(@CurrentUser() user: CurrentUserData, @Body() dto: OptimizeSeatingDto) {
+    return this.seatingService.optimize(user, dto);
   }
 }

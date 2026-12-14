@@ -18,6 +18,7 @@ import { PublicEventModule } from '@modules/public-event/public-event.module';
 import { VendorModule } from '@modules/vendors/vendor.module';
 import { TemplateModule } from '@modules/admin/templates/template.module';
 import { PrintOrderModule } from '@modules/print-orders/print-order.module';
+import { VoiceBookModule } from '@modules/voice-book/voice-book.module';
 import { JwtAuthGuard } from '@modules/auth/infrastructure/guards/jwt-auth.guard';
 import { Reflector } from '@nestjs/core';
 
@@ -43,6 +44,7 @@ import { Reflector } from '@nestjs/core';
     TemplateModule,
     PlatformModule,
     PrintOrderModule,
+    VoiceBookModule,
   ],
   providers: [
     PrismaService,
