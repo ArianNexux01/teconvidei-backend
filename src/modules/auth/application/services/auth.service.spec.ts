@@ -9,12 +9,14 @@ import { WeddingService } from '@modules/weddings/application/services/wedding.s
 import { GoogleTokenVerifier } from '../../infrastructure/google/google-token.verifier';
 import { User, UserRole } from '../../domain/entities/user.entity';
 import { Email } from '@shared/kernel/domain/value-objects/email.vo';
+import { AdminAlertService } from '@modules/notifications/application/services/admin-alert.service';
 
 describe('AuthService', () => {
   let service: AuthService;
   let userRepository: any;
   let weddingService: any;
   let googleVerifier: any;
+  let alerts: { newAccount: jest.Mock; signupError: jest.Mock };
 
   const wedding = { coupleName1: 'Ana', coupleName2: 'Rui' };
 
@@ -30,6 +32,7 @@ describe('AuthService', () => {
     };
     weddingService = { create: jest.fn(), findByUser: jest.fn().mockResolvedValue(null) };
     googleVerifier = { verify: jest.fn() };
+    alerts = { newAccount: jest.fn(), signupError: jest.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -37,6 +40,7 @@ describe('AuthService', () => {
         { provide: USER_REPOSITORY, useValue: userRepository },
         { provide: WeddingService, useValue: weddingService },
         { provide: GoogleTokenVerifier, useValue: googleVerifier },
+        { provide: AdminAlertService, useValue: alerts },
         {
           provide: JwtService,
           useValue: {
@@ -112,6 +116,27 @@ describe('AuthService', () => {
       await expect(service.register({ email: 'a@b.co', password: 'password123', wedding })).rejects.toThrow('falhou');
       expect(userRepository.delete).toHaveBeenCalled();
     });
+
+    it('avisa a equipa quando nasce uma conta nova', async () => {
+      await service.register({ email: 'a@b.co', password: 'password123', name: 'Ana', wedding });
+      expect(alerts.newAccount).toHaveBeenCalledWith(
+        expect.objectContaining({ method: 'email', email: 'a@b.co', name: 'Ana', event: wedding }),
+      );
+      expect(alerts.signupError).not.toHaveBeenCalled();
+    });
+
+    it('avisa a equipa de um erro inesperado no registo', async () => {
+      weddingService.create.mockRejectedValue(new Error('base de dados em baixo'));
+      await expect(service.register({ email: 'a@b.co', password: 'password123', wedding })).rejects.toThrow();
+      expect(alerts.signupError).toHaveBeenCalledWith(expect.objectContaining({ method: 'email', email: 'a@b.co' }));
+      expect(alerts.newAccount).not.toHaveBeenCalled();
+    });
+
+    it('erros normais (conta repetida) não geram alerta', async () => {
+      userRepository.findByEmail.mockResolvedValue({ id: 'x' });
+      await expect(service.register({ email: 'a@b.co', password: 'password123' })).rejects.toThrow(ConflictException);
+      expect(alerts.signupError).not.toHaveBeenCalled();
+    });
   });
 
   describe('login', () => {
@@ -165,6 +190,13 @@ describe('AuthService', () => {
       expect(result.created).toBe(true);
       expect(result.user?.email).toBe('casal@gmail.com');
       expect(weddingService.create).toHaveBeenCalledWith(result.user!.id, wedding);
+      expect(alerts.newAccount).toHaveBeenCalledWith(expect.objectContaining({ method: 'google', email: 'casal@gmail.com' }));
+    });
+
+    it('Google sem conta e sem evento não gera alertas', async () => {
+      await expect(service.loginWithGoogle({ credential: 't' })).rejects.toThrow(NotFoundException);
+      expect(alerts.newAccount).not.toHaveBeenCalled();
+      expect(alerts.signupError).not.toHaveBeenCalled();
     });
 
     it('liga o Google a uma conta existente com o mesmo email', async () => {
