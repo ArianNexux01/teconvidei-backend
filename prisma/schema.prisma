@@ -1038,3 +1038,18 @@ model VoiceMessage {
   @@index([weddingId])
   @@map("voice_messages")
 }
+
+// Visitas ao site, sem cookies e sem guardar o IP: o visitante é um hash diário (IP, browser e dia,
+// com um segredo do servidor), por isso não se consegue seguir ninguém de um dia para o outro.
+model PageView {
+  id        String   @id @default(uuid())
+  day       DateTime @db.Date
+  path      String
+  visitorId String
+  referrer  String?
+  createdAt DateTime @default(now())
+
+  @@index([day])
+  @@index([day, visitorId])
+  @@map("page_views")
+}

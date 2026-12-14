@@ -10,11 +10,13 @@ import { JwtStrategy } from './infrastructure/strategies/jwt.strategy';
 import { USER_REPOSITORY } from './domain/repositories/user.repository.interface';
 import { GoogleTokenVerifier } from './infrastructure/google/google-token.verifier';
 import { WeddingModule } from '@modules/weddings/wedding.module';
+import { NotificationModule } from '@modules/notifications/notification.module';
 
 @Module({
   imports: [
     PassportModule,
     WeddingModule,
+    NotificationModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({

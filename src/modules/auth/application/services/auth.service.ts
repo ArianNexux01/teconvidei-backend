@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
   Inject,
   Injectable,
   NotFoundException,
@@ -19,6 +20,7 @@ import { GoogleTokenVerifier } from '../../infrastructure/google/google-token.ve
 import { RegisterDto } from '../dtos/register.dto';
 import { LoginDto } from '../dtos/login.dto';
 import { GoogleAuthDto } from '../dtos/google-auth.dto';
+import { AdminAlertService } from '@modules/notifications/application/services/admin-alert.service';
 
 export interface AuthUser {
   id: string;
@@ -55,9 +57,28 @@ export class AuthService {
     private readonly configService: ConfigService,
     private readonly weddingService: WeddingService,
     private readonly googleVerifier: GoogleTokenVerifier,
+    private readonly alerts: AdminAlertService,
   ) {}
 
   async register(dto: RegisterDto): Promise<AuthTokens> {
+    try {
+      const result = await this.registerAccount(dto);
+      this.alerts.newAccount({
+        method: 'email',
+        name: result.user?.name,
+        email: result.user?.email,
+        phone: result.user?.phone,
+        role: result.user?.role ?? UserRole.COUPLE_ADMIN,
+        event: dto.wedding,
+      });
+      return result;
+    } catch (error) {
+      this.alertUnexpected('email', error, dto.email, dto.phone);
+      throw error;
+    }
+  }
+
+  private async registerAccount(dto: RegisterDto): Promise<AuthTokens> {
     const email = dto.email ? this.parseEmail(dto.email) : undefined;
     const phone = dto.phone ? this.parsePhone(dto.phone) : undefined;
     if (!email && !phone) {
@@ -112,6 +133,27 @@ export class AuthService {
    * Conta nova: só é criada quando traz o evento configurado; sem ele devolve 404 com GOOGLE_ACCOUNT_NOT_FOUND.
    */
   async loginWithGoogle(dto: GoogleAuthDto): Promise<AuthTokens> {
+    try {
+      const result = await this.googleSignIn(dto);
+      if (result.created) {
+        this.alerts.newAccount({
+          method: 'google',
+          name: result.user?.name,
+          email: result.user?.email,
+          phone: result.user?.phone,
+          role: result.user?.role ?? UserRole.COUPLE_ADMIN,
+          event: dto.wedding,
+        });
+      }
+      return result;
+    } catch (error) {
+      // Só interessa quando a conta ia ser criada (veio o evento); entradas falhadas não são registos
+      if (dto.wedding) this.alertUnexpected('google', error);
+      throw error;
+    }
+  }
+
+  private async googleSignIn(dto: GoogleAuthDto): Promise<AuthTokens> {
     const identity = await this.googleVerifier.verify(dto.credential);
 
     let user = await this.userRepository.findByGoogleId(identity.googleId);
@@ -224,6 +266,15 @@ export class AuthService {
     } catch {
       throw new BadRequestException('O número de telefone não é válido. Use, por exemplo, 923 456 789 ou +244 923 456 789.');
     }
+  }
+
+  /**
+   * Avisa a equipa de erros inesperados no registo. Respostas 4xx (dados inválidos, conta que já
+   * existe, token Google recusado) são normais e não geram alerta.
+   */
+  private alertUnexpected(method: 'email' | 'google', error: unknown, email?: string, phone?: string) {
+    if (error instanceof HttpException && error.getStatus() < 500) return;
+    this.alerts.signupError({ method, email, phone, error });
   }
 
   /** Duas inscrições em simultâneo com o mesmo contacto: a segunda recebe 409 em vez de 500. */
