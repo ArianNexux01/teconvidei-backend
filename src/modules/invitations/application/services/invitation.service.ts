@@ -210,6 +210,8 @@ export class InvitationService implements OnModuleInit {
             const phone = normalizePhone(guest.phone);
             try {
               const rsvpUrl = `${frontendUrl}/rsvp/${token}`;
+              // A página do convite (o envelope) tem tudo, incluindo o botão de confirmar
+              const inviteUrl = `${frontendUrl}/convite/${token}`;
               let reached = false;
               const channelErrors: string[] = [];
 
@@ -229,7 +231,7 @@ export class InvitationService implements OnModuleInit {
                   await this.notificationService.sendEmail({
                     to: guest.email,
                     subject: `Convite de Casamento - ${wedding.coupleName1} & ${wedding.coupleName2}`,
-                    html: this.buildEmailHtml(guest.firstName, wedding, rsvpUrl, inviteCode),
+                    html: this.buildEmailHtml(guest.firstName, wedding, rsvpUrl, inviteCode, inviteUrl),
                     attachments: pdfBuffer
                       ? [{ filename: `convite-${guest.id}.pdf`, content: pdfBuffer, contentType: 'application/pdf' }]
                       : undefined,
@@ -242,7 +244,7 @@ export class InvitationService implements OnModuleInit {
 
               if (phone) {
                 try {
-                  await this.notificationService.sendSMS(phone, this.buildSmsText(wedding, rsvpUrl, inviteCode));
+                  await this.notificationService.sendSMS(phone, this.buildSmsText(wedding, inviteUrl, inviteCode));
                   reached = true;
                 } catch (error) {
                   channelErrors.push(`SMS: ${(error as Error).message}`);
@@ -299,13 +301,13 @@ export class InvitationService implements OnModuleInit {
   /** Texto curto e sem acentos: com acentos o SMS passa a UCS-2 e cabe metade dos caracteres. */
   private buildSmsText(
     wedding: { coupleName1: string; coupleName2: string; weddingDate: Date | null },
-    rsvpUrl: string,
+    inviteUrl: string,
     inviteCode: string,
   ): string {
     const strip = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     const date = wedding.weddingDate ? ` em ${wedding.weddingDate.toLocaleDateString('pt-PT')}` : '';
     return strip(
-      `Convite: ${wedding.coupleName1} e ${wedding.coupleName2}${date}. Codigo de entrada: ${inviteCode}. Confirme presenca: ${rsvpUrl}`,
+      `Convite: ${wedding.coupleName1} e ${wedding.coupleName2}${date}. Codigo de entrada: ${inviteCode}. Abra o convite e confirme presenca: ${inviteUrl}`,
     );
   }
 
@@ -434,6 +436,7 @@ export class InvitationService implements OnModuleInit {
     },
     rsvpUrl: string,
     inviteCode: string,
+    inviteUrl?: string,
   ): string {
     const date = wedding.weddingDate?.toLocaleDateString('pt-BR');
 
@@ -459,7 +462,17 @@ export class InvitationService implements OnModuleInit {
           <div style="font-family: 'Courier New', monospace; font-size: 30px; letter-spacing: 6px; font-weight: bold; color: #222; margin-top: 6px;">${escapeHtml(inviteCode)}</div>
           <div style="font-size: 12px; color: #666; margin-top: 6px;">Sem o QR Code, basta dizer este código ao protocolo à entrada.</div>
         </div>
-        <p style="text-align: center; margin-top: 30px;">
+        ${
+          inviteUrl
+            ? `<p style="text-align: center; margin-top: 30px;">
+          <a href="${escapeHtml(inviteUrl)}"
+             style="background-color: #A83A5A; color: white; padding: 14px 34px; text-decoration: none; border-radius: 5px; display: inline-block; font-size: 16px;">
+            Abrir o meu convite
+          </a>
+        </p>`
+            : ''
+        }
+        <p style="text-align: center; margin-top: ${inviteUrl ? '14px' : '30px'};">
           <a href="${escapeHtml(rsvpUrl)}"
              style="background-color: #E91E63; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block;">
             Confirmar Presença
@@ -507,6 +520,7 @@ export class InvitationService implements OnModuleInit {
       attendingReception: true,
       dietaryRestrictions: true,
       allergies: true,
+      seatingWish: true,
       wedding: { select: PUBLIC_WEDDING_SELECT },
     });
 
@@ -566,6 +580,8 @@ export class InvitationService implements OnModuleInit {
         attendingReception: declined ? false : dto.attendingReception,
         dietaryRestrictions: dto.dietaryRestrictions,
         allergies: dto.allergies,
+        // Quem não vem não precisa de lugar; vazio apaga o pedido anterior
+        seatingWish: declined ? null : dto.seatingWish === undefined ? undefined : dto.seatingWish.trim() || null,
       },
       select: { id: true, rsvpStatus: true, plusOne: true, plusOneName: true },
     });

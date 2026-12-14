@@ -32,7 +32,7 @@ describe('PrintOrderService', () => {
     prisma.$transaction = jest.fn((fn: any) => fn(prisma));
     prices = { get: jest.fn().mockResolvedValue({ printedInvitePriceKz: 1000 }) };
     entitlements = { printCreditsAvailable: jest.fn().mockResolvedValue(0) };
-    service = new PrintOrderService(prisma, access, {} as any, {} as any, prices, entitlements);
+    service = new PrintOrderService(prisma, access, {} as any, {} as any, prices, entitlements, {} as any);
   });
 
   it('cobra 1 000 Kz por convite e grava o preço na encomenda', async () => {

@@ -58,6 +58,7 @@ export class CreatePlanDto extends UpdatePlanDto {
 
 export class UpdatePricingDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(100) @Max(1_000_000) printedInvitePriceKz?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(100) @Max(MAX_KZ) voiceBookPriceKz?: number;
   @IsOptional() @IsBoolean() customEnabled?: boolean;
   @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(MAX_KZ) customBaseKz?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(1_000_000) customGuestPriceKz?: number;

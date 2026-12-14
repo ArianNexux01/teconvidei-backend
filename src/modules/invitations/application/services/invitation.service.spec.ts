@@ -264,11 +264,15 @@ describe('InvitationService', () => {
 
         await service.processSend('i1');
 
-        expect(notifications.sendEmail.mock.calls[0][0].html).toContain('K7M-29X');
+        const html = notifications.sendEmail.mock.calls[0][0].html;
+        expect(html).toContain('K7M-29X');
+        // O email abre o envelope do convite e mantém o botão de confirmar
+        expect(html).toContain(`/convite/${TOKEN}`);
+        expect(html).toContain(`/rsvp/${TOKEN}`);
         const [to, text] = notifications.sendSMS.mock.calls[0];
         expect(to).toBe('+244923456789');
         expect(text).toContain('K7M-29X');
-        expect(text).toContain(`/rsvp/${TOKEN}`);
+        expect(text).toContain(`/convite/${TOKEN}`);
         expect(text).toMatch(/^[ -~]+$/); // sem acentos: o SMS fica em GSM-7
       });
 

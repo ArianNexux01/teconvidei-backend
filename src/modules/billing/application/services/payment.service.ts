@@ -223,8 +223,11 @@ export class PaymentService {
       method,
       phone,
       amountKz: order.totalKz,
-      description: `Te Convidei - ${order.quantity} ${order.quantity === 1 ? 'convite impresso' : 'convites impressos'}`,
-      returnPath: '/dashboard/convites-impressos',
+      description:
+        order.kind === 'VOICE_BOOK'
+          ? `Te Convidei - livro de vozes (${order.quantity} ${order.quantity === 1 ? 'exemplar' : 'exemplares'})`
+          : `Te Convidei - ${order.quantity} ${order.quantity === 1 ? 'convite impresso' : 'convites impressos'}`,
+      returnPath: order.kind === 'VOICE_BOOK' ? '/dashboard/livro-de-vozes' : '/dashboard/convites-impressos',
       link: { printOrderId: order.id },
       metadata: { kind: 'print_order', wedding_id: order.weddingId, print_order_id: order.id, user_id: user.userId },
     });

@@ -2,13 +2,14 @@ import { Body, Controller, Get, HttpCode, Param, ParseEnumPipe, Patch, Post, Que
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Response } from 'express';
-import { PrintOrderStatus } from '@prisma/client';
+import { PrintOrderKind, PrintOrderStatus } from '@prisma/client';
 import { CurrentUser, CurrentUserData } from '@modules/auth/infrastructure/decorators/current-user.decorator';
 import { Public } from '@modules/auth/infrastructure/decorators/public.decorator';
 import { RolesGuard } from '@modules/auth/infrastructure/guards/roles.guard';
 import { Roles } from '@modules/auth/infrastructure/decorators/roles.decorator';
 import { PrintOrderService } from '../application/print-order.service';
 import { CreatePrintOrderDto, PrintOrderCheckoutDto, UpdatePrintOrderStatusDto } from '../application/print-order.dto';
+import { CreateVoiceBookOrderDto } from '@modules/voice-book/application/voice-book.dto';
 
 @ApiTags('print-orders')
 @Controller('print-orders')
@@ -31,9 +32,21 @@ export class PrintOrderController {
 
   @ApiBearerAuth()
   @Get()
-  @ApiOperation({ summary: 'Encomendas de convites impressos de um evento' })
-  list(@CurrentUser() user: CurrentUserData, @Query('weddingId') weddingId: string) {
-    return this.orders.listForWedding(user, weddingId);
+  @ApiOperation({ summary: 'Encomendas de um evento (convites impressos, ou kind=VOICE_BOOK para o livro de vozes)' })
+  list(
+    @CurrentUser() user: CurrentUserData,
+    @Query('weddingId') weddingId: string,
+    @Query('kind', new ParseEnumPipe(PrintOrderKind, { optional: true })) kind?: PrintOrderKind,
+  ) {
+    return this.orders.listForWedding(user, weddingId, kind);
+  }
+
+  @ApiBearerAuth()
+  @Post('voice-book')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Encomendar o livro de vozes impresso (fica à espera de pagamento)' })
+  createVoiceBook(@CurrentUser() user: CurrentUserData, @Body() dto: CreateVoiceBookOrderDto) {
+    return this.orders.createVoiceBook(user, dto);
   }
 
   @ApiBearerAuth()

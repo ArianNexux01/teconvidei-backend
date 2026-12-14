@@ -89,6 +89,9 @@ model Wedding {
   galleryUploadsOpen Boolean @default(true)
   galleryAutoApprove Boolean @default(false)
 
+  // Livro de vozes: os convidados podem deixar mensagens de voz pelo QR da mesa?
+  voiceBookOpen Boolean @default(true)
+
   // Invitation PDF template
   invitationTemplate String @default("romantic") // romantic, elegant, modern, minimalist, floral
 
@@ -130,6 +133,8 @@ model Wedding {
   bridalParty   BridalPartyMember[]
   tasks         Task[]
   photos        Photo[]
+  voiceMessages VoiceMessage[]
+  seatingRules  SeatingRule[]
   vendorReviews VendorReview[]
   payments      Payment[]
   printOrders   PrintOrder[]
@@ -180,6 +185,8 @@ model Guest {
   // Grouping
   familyGroup String?
   notes       String?
+  // Com quem o convidado gostaria de ficar à mesa (texto livre do RSVP; só o casal vê)
+  seatingWish String?
 
   // Table assignment
   tableId String?
@@ -189,6 +196,10 @@ model Guest {
   user   User?   @relation(fields: [userId], references: [id])
 
   invitations Invitation[] @relation("InvitationGuests")
+
+  seatingRulesA SeatingRule[]  @relation("SeatingRuleA")
+  seatingRulesB SeatingRule[]  @relation("SeatingRuleB")
+  voiceMessages VoiceMessage[]
 
   // QR Code / Invitation Token
   invitationToken       String?   @unique
@@ -279,7 +290,11 @@ model Table {
 
   notes String?
 
+  // Token do QR da mesa para o livro de vozes (aleatório; quem o tem pode gravar uma mensagem)
+  voiceToken String? @unique
+
   guests Guest[]
+  voiceMessages VoiceMessage[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -690,6 +705,8 @@ model Photo {
   fileSize Int?
   mimeType String?
 
+  voiceMessages VoiceMessage[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -878,6 +895,11 @@ enum PrintDeliveryMethod {
 
 // Encomenda de convites impressos: um convite por convidado, com o nome, o QR code e o código de entrada.
 // O preço por unidade fica gravado na encomenda (o preço pode mudar depois).
+enum PrintOrderKind {
+  INVITATIONS // convites impressos, um por convidado
+  VOICE_BOOK // livro de vozes impresso (quantity = exemplares)
+}
+
 model PrintOrder {
   id        String  @id @default(cuid())
   weddingId String
@@ -885,6 +907,7 @@ model PrintOrder {
   userId    String
   user      User    @relation(fields: [userId], references: [id])
 
+  kind        PrintOrderKind   @default(INVITATIONS)
   status      PrintOrderStatus @default(PENDING_PAYMENT)
   guestIds    String[]
   quantity    Int
@@ -929,7 +952,89 @@ model PricingSettings {
   customMaxPrints      Int      @default(2000)
   // Fotos da galeria no pacote personalizado; null = ilimitado
   customMaxPhotos      Int?
+  // Livro de vozes impresso, por exemplar
+  voiceBookPriceKz     Int      @default(15000)
   updatedAt            DateTime @updatedAt
 
   @@map("pricing_settings")
+}
+
+// ==================== MESAS SEM CONFLITOS ====================
+
+enum SeatingRuleKind {
+  TOGETHER // devem ficar na mesma mesa
+  APART // não podem ficar na mesma mesa
+}
+
+// Afinidade ou incompatibilidade entre dois convidados. Privada: só o casal a vê.
+// O par guarda-se ordenado (guestAId < guestBId), para haver uma só regra por par.
+model SeatingRule {
+  id        String  @id @default(cuid())
+  weddingId String
+  wedding   Wedding @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+
+  guestAId String
+  guestA   Guest  @relation("SeatingRuleA", fields: [guestAId], references: [id], onDelete: Cascade)
+  guestBId String
+  guestB   Guest  @relation("SeatingRuleB", fields: [guestBId], references: [id], onDelete: Cascade)
+
+  kind SeatingRuleKind
+  note String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([weddingId, guestAId, guestBId])
+  @@index([weddingId])
+  @@map("seating_rules")
+}
+
+// ==================== LIVRO DE VOZES ====================
+
+enum TranscriptStatus {
+  PENDING // à espera da transcrição automática
+  DONE // transcrita automaticamente
+  FAILED // a transcrição automática falhou
+  MANUAL // escrita ou corrigida pelo casal
+  SKIPPED // sem serviço de transcrição configurado
+}
+
+// Mensagem de voz deixada por um convidado através do QR da mesa. Só o casal a ouve na plataforma.
+model VoiceMessage {
+  id        String  @id @default(cuid())
+  weddingId String
+  wedding   Wedding @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+
+  tableId String?
+  table   Table?  @relation(fields: [tableId], references: [id], onDelete: SetNull)
+  // Preenchido quando o convidado indica o código do convite
+  guestId String?
+  guest   Guest?  @relation(fields: [guestId], references: [id], onDelete: SetNull)
+
+  authorName String
+
+  // Ficheiro em UPLOAD_DIR (nome aleatório) e endereço público em /media
+  audioKey    String
+  audioUrl    String
+  mimeType    String
+  fileSize    Int
+  durationSec Int?
+
+  // Endereço curto para ouvir a mensagem (QR impresso no livro)
+  listenToken String @unique
+
+  transcript       String?
+  transcriptStatus TranscriptStatus @default(PENDING)
+  transcriptError  String?
+
+  // O casal escolhe o que entra no livro e a foto de cada página
+  includeInBook Boolean @default(true)
+  photoId       String?
+  photo         Photo?  @relation(fields: [photoId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([weddingId])
+  @@map("voice_messages")
 }

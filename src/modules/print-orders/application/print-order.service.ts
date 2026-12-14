@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { PrintOrderStatus } from '@prisma/client';
+import { PrintOrderKind, PrintOrderStatus } from '@prisma/client';
 import { PrismaService } from '@shared/infrastructure/database/prisma.service';
 import { AccessService } from '@shared/infrastructure/access/access.service';
 import { CurrentUserData } from '@modules/auth/infrastructure/decorators/current-user.decorator';
@@ -7,6 +7,8 @@ import { PaymentService } from '@modules/billing/application/services/payment.se
 import { PricingService } from '@modules/billing/application/services/pricing.service';
 import { EntitlementsService } from '@modules/billing/application/services/entitlements.service';
 import { InvitationService } from '@modules/invitations/application/services/invitation.service';
+import { VoiceBookService } from '@modules/voice-book/application/voice-book.service';
+import { CreateVoiceBookOrderDto } from '@modules/voice-book/application/voice-book.dto';
 import { CreatePrintOrderDto, PrintOrderCheckoutDto, UpdatePrintOrderStatusDto } from './print-order.dto';
 
 /** Para onde a produção pode levar uma encomenda, a partir de cada estado. */
@@ -40,12 +42,48 @@ export class PrintOrderService {
     private readonly invitations: InvitationService,
     private readonly prices: PricingService,
     private readonly entitlements: EntitlementsService,
+    private readonly voiceBook: VoiceBookService,
   ) {}
 
-  /** Preço por convite impresso avulso, definido pelo admin. */
+  /** Preços definidos pelo admin: convite impresso avulso e exemplar do livro de vozes. */
   async pricing() {
-    const { printedInvitePriceKz } = await this.prices.get();
-    return { unitPriceKz: printedInvitePriceKz };
+    const { printedInvitePriceKz, voiceBookPriceKz } = await this.prices.get();
+    return { unitPriceKz: printedInvitePriceKz, voiceBookPriceKz };
+  }
+
+  /**
+   * Encomenda do livro de vozes impresso. O conteúdo é fixado na produção (as mensagens incluídas
+   * no momento de imprimir); aqui só se confirma que há mensagens.
+   */
+  async createVoiceBook(user: CurrentUserData, dto: CreateVoiceBookOrderDto) {
+    await this.access.assertWeddingAccess(user, dto.weddingId);
+    if (dto.deliveryMethod === 'DELIVERY' && !dto.deliveryAddress) {
+      throw new BadRequestException('Indique a morada de entrega.');
+    }
+    if ((await this.voiceBook.countForBook(dto.weddingId)) === 0) {
+      throw new BadRequestException('Ainda não há mensagens para o livro.');
+    }
+
+    const { voiceBookPriceKz: unitPriceKz } = await this.prices.get();
+    return this.prisma.printOrder.create({
+      data: {
+        kind: 'VOICE_BOOK',
+        weddingId: dto.weddingId,
+        userId: user.userId,
+        guestIds: [],
+        quantity: dto.copies,
+        unitPriceKz,
+        creditsUsed: 0,
+        totalKz: dto.copies * unitPriceKz,
+        status: 'PENDING_PAYMENT',
+        template: 'voice-book',
+        deliveryMethod: dto.deliveryMethod,
+        recipientName: dto.recipientName,
+        recipientPhone: dto.recipientPhone,
+        deliveryAddress: dto.deliveryMethod === 'DELIVERY' ? dto.deliveryAddress : null,
+        notes: dto.notes || null,
+      },
+    });
   }
 
   /** Convites impressos que o pacote do evento ainda cobre. */
@@ -116,10 +154,10 @@ export class PrintOrderService {
     );
   }
 
-  async listForWedding(user: CurrentUserData, weddingId: string) {
+  async listForWedding(user: CurrentUserData, weddingId: string, kind: PrintOrderKind = 'INVITATIONS') {
     await this.access.assertWeddingAccess(user, weddingId);
     return this.prisma.printOrder.findMany({
-      where: { weddingId },
+      where: { weddingId, kind },
       orderBy: { createdAt: 'desc' },
       include: { payments: { select: PAYMENT_SELECT, orderBy: { createdAt: 'desc' }, take: 1 } },
     });
@@ -185,6 +223,10 @@ export class PrintOrderService {
     const order = await this.findOrFail(orderId);
     if (order.status === 'PENDING_PAYMENT' || order.status === 'CANCELLED') {
       throw new BadRequestException('Só se imprimem encomendas pagas.');
+    }
+    if (order.kind === 'VOICE_BOOK') {
+      const buffer = await this.voiceBook.renderBook(order.weddingId, false);
+      return { buffer, filename: `livro-de-vozes-${order.id}.pdf` };
     }
     const buffer = await this.invitations.renderPrintBatch(order.weddingId, order.guestIds);
     return { buffer, filename: `convites-${order.id}.pdf` };
