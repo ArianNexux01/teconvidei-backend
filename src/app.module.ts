@@ -20,6 +20,7 @@ import { TemplateModule } from '@modules/admin/templates/template.module';
 import { PrintOrderModule } from '@modules/print-orders/print-order.module';
 import { VoiceBookModule } from '@modules/voice-book/voice-book.module';
 import { AnalyticsModule } from '@modules/analytics/analytics.module';
+import { SiteSettingsModule } from '@modules/site-settings/site-settings.module';
 import { JwtAuthGuard } from '@modules/auth/infrastructure/guards/jwt-auth.guard';
 import { Reflector } from '@nestjs/core';
 
@@ -47,6 +48,7 @@ import { Reflector } from '@nestjs/core';
     PrintOrderModule,
     VoiceBookModule,
     AnalyticsModule,
+    SiteSettingsModule,
   ],
   providers: [
     PrismaService,

@@ -1053,3 +1053,18 @@ model PageView {
   @@index([day, visitorId])
   @@map("page_views")
 }
+
+// Contactos oficiais mostrados no site (editados pelo admin em Configurações). Uma só linha.
+model SiteContacts {
+  id              String   @id @default("default")
+  whatsapp        String?
+  phone           String?
+  email           String?
+  facebookUrl     String?
+  facebookName    String?
+  instagramUrl    String?
+  instagramHandle String?
+  updatedAt       DateTime @updatedAt
+
+  @@map("site_contacts")
+}
